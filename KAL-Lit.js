@@ -4,7 +4,7 @@
    All cases: problems across open litigation files. */
 (function () {
   'use strict';
-  var VERSION = 'v1.2';
+  var VERSION = 'v1.3';
   if (location.hostname !== 'my.casepeer.com') { window.alert('Open CasePeer first, then click KAL Lit.'); return; }
   var old = document.getElementById('kl-root'); if (old) old.remove();
   var KLP = (function () {
@@ -343,13 +343,18 @@
   }
   function ids(a) { return (a || []).map(function (x) { return x && typeof x === 'object' ? (x.value != null ? x.value : x.id) : x; }); }
   // same save CasePeer's own "Edit Document" dialog uses; keeps tabs, reviewers and description as they are
+  var STAMP = /\s*Filed by KAL Lit as: [^|]*\|/g;
   function renameDoc(docId, newName, catId) {
     var url = '/version-document/edit/' + docId + '/';
     return getJSON(url).then(function (cur) {
       var cats = ids(cur.custom_categories); if (catId && cats.indexOf(catId) < 0) cats.push(catId);
-      return sendJSON('PATCH', url, { case_tabs: ids(cur.case_tabs), custom_categories: cats, reviewers: ids(cur.reviewers), docname: newName, description: cur.description || '' });
+      // Hive stamp: lit-transfer-setup copies a document to SharePoint under its CasePeer name only when this stamp matches the name.
+      var desc = String(cur.description || '').replace(STAMP, ' ').replace(/\s+/g, ' ').trim();
+      desc = (desc + ' Filed by KAL Lit as: ' + newName + ' |').trim();
+      return sendJSON('PATCH', url, { case_tabs: ids(cur.case_tabs), custom_categories: cats, reviewers: ids(cur.reviewers), docname: newName, description: desc });
     }).then(function () { return getJSON(url); }).then(function (now) {
       if (now.docname !== newName) throw new Error('The new name did not stick.');
+      if (String(now.description || '').indexOf('Filed by KAL Lit as: ' + newName + ' |') < 0) throw new Error('Renamed, but the KAL Lit stamp did not stick.');
       if (catId && ids(now.custom_categories).indexOf(catId) < 0) throw new Error('Renamed, but the category did not stick.');
     });
   }
