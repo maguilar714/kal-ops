@@ -232,7 +232,7 @@ var KCORE = (function(){
   function readTreatment(html){
     var m=html.match(/window\.HEALTH_LIENS_DATA\s*=\s*JSON\.parse\("((?:[^"\\]|\\.)*)"\)/);
     if(!m) return null;
-    try{ return JSON.parse(JSON.parse('"'+m[1]+'"')).map(function(x){ var d=(x.contact&&x.contact.details)||{};
+    try{ return JSON.parse(JSON.parse('"'+m[1]+'"')).map(function(x,i){ var d=(x.contact&&x.contact.details)||{};
       var lh=x.lien_holder; var lhName=lh?(typeof lh==='string'?lh:((lh.details&&(lh.details.company||lh.details.displayname))||lh.company||lh.displayname||'')):'';
       // Payee + mailing address for Kevin's email (D35): lien holder first, else provider; billing address first, else physical.
       // D36: the payment address comes ONLY from the contact's Billing tab. CasePeer copies the office address into "billing" when the
@@ -249,7 +249,7 @@ var KCORE = (function(){
       var officePay=/\br\.\s?o\.\s?e\b|^roe\b|roe consult/i.test(T(d.company||d.displayname||''));
       var pa=lhDet?addrOf(lhDet,true):addrOf(d,officePay);
       var payTo=pa.payee||(lhDet?T(lhDet.company||lhName):T(d.company||d.displayname||''));
-      return { id:String(x.id), provider:T(d.company||d.displayname||''), lienHolder:T(lhName), payTo:payTo, payAddress:pa.address, attn:pa.attn, acct:T(x.accountnumber), kind:x.kind, accepted:!!x.accepted, removed:!!x.removed,
+      return { id:String(x.id), idx:i, provider:T(d.company||d.displayname||''), lienHolder:T(lhName), payTo:payTo, payAddress:pa.address, attn:pa.attn, acct:T(x.accountnumber), kind:x.kind, accepted:!!x.accepted, removed:!!x.removed,
         original:num(x.original_cost), final:num(x.final_cost), hiPaid:num(x.health_insurance_paid), stillOwed:num(x.still_owed),
         billing:x.billing_state, records:x.records_state }; }); }catch(e){ return null; } }
   // D37: Health Insurance tab — subrogation company, its address, and the file number (used as the memo number, e.g. DHCS account #).
@@ -371,8 +371,10 @@ var KCORE = (function(){
 
     // Medical bills
     var meds=[], omitted=[], draftMeds=[], hha=[], hhaIds={}; (opts.hhaIds||[]).forEach(function(id){hhaIds[id]=1;});
-    c.medTable.forEach(function(r){
-      var t=tm[r.lienId]||{}; var name=t.provider||r.cells[0]; var orig=num(r.cells[1]); var a=amt(r.cells[10]);
+    // D46 (v1.9): providers follow the Medical Treatment tab order (set by the CM to match the demand). Amounts still come from the Settlement tab.
+    // Rows missing from the Treatment tab go after, in Settlement order; health insurance liens go last.
+    c.medTable.forEach(function(r,si){
+      var t=tm[r.lienId]||{}; var ord=(t.idx!=null?t.idx:100000+si); var name=t.provider||r.cells[0]; var orig=num(r.cells[1]); var a=amt(r.cells[10]);
       var hiPaid=num(r.cells[4])||t.hiPaid||0;
       if(/place\s*holder/i.test(r.cells[0]) || (!orig && !a)){ omitted.push(name); return; }
       var owed=num(r.cells[7]); if(owed==null) owed=(t.stillOwed!=null?t.stillOwed:orig);
@@ -380,11 +382,11 @@ var KCORE = (function(){
         // D33: an unaccepted provider can be moved to the Hold Harmless list (client pays directly).
         if(hhaIds[r.lienId]){ hha.push({payee:name, amount:r2(owed||orig||0), original:orig||0, lienId:r.lienId}); return; }
         B.push({msg:name+': lien not accepted / still pending.', fix:'Finalize and accept it on the Settlement tab — or, if the client will pay this provider directly, check the box.', tab:'settlement/negotiations', hhaId:r.lienId, hhaName:name, hhaAmount:r2(owed||orig||0)});
-        draftMeds.push({payee:name, original:orig||0, amount:(a!=null?a:(owed||orig||0)), pending:true}); return; }
-      if(a==null){ block(name+': no final amount entered.','Enter the final amount on the Settlement tab.','settlement/negotiations'); draftMeds.push({payee:name, original:orig||0, amount:owed||orig||0, pending:true}); return; }
+        draftMeds.push({payee:name, original:orig||0, amount:(a!=null?a:(owed||orig||0)), pending:true, ord:ord}); return; }
+      if(a==null){ block(name+': no final amount entered.','Enter the final amount on the Settlement tab.','settlement/negotiations'); draftMeds.push({payee:name, original:orig||0, amount:owed||orig||0, pending:true, ord:ord}); return; }
       if(!orig && a>0){ block(name+': '+money(a)+' with no original bill amount.','Enter the original bill on the Medical Treatment tab.','medical/treatment'); return; }
       if(orig>0 && a>orig*0.7+0.005 && a>0) warn(name+': reduced only '+Math.round((1-a/orig)*100)+'% ('+money(orig)+' → '+money(a)+').',null,null);
-      meds.push({ key:'med:'+r.lienId, payee:name, lienHolder:t.lienHolder||'', payTo:t.payTo||name, payAddress:t.payAddress||'', attn:t.attn||'', acct:t.acct||'', original:orig||0, amount:a, hiPaidOnly:(a===0 && hiPaid>0) });
+      meds.push({ key:'med:'+r.lienId, payee:name, lienHolder:t.lienHolder||'', payTo:t.payTo||name, payAddress:t.payAddress||'', attn:t.attn||'', acct:t.acct||'', original:orig||0, amount:a, hiPaidOnly:(a===0 && hiPaid>0), ord:ord });
     });
     if(omitted.length) warn('Left off the document (blank or placeholder lines with no bill and $0): '+omitted.join(', ')+'.','Remove them from the case if they don\'t belong.','settlement/negotiations');
     // Providers on the Treatment tab that never made it to the Settlement tab (W2)
@@ -393,12 +395,14 @@ var KCORE = (function(){
     } else warn('Could not read the Medical Treatment tab, so providers were not cross-checked.',null,null);
 
     // Health insurance liens
-    c.hiTable.forEach(function(r){ var name=r.cells[0]; if(/no insurance checked/i.test(name)) return;
+    c.hiTable.forEach(function(r,hj){ var name=r.cells[0]; if(/no insurance checked/i.test(name)) return;
       var o=amt(r.cells[1]), a=amt(r.cells[3]);
       if(!a && !o){ warn(name+' is listed as health insurance with no amount. Confirm there is no lien and save the no-lien letter.','Remove it, or enter the final lien.','settlement/negotiations'); return; }
       if(!r.accepted){ block(name+' health insurance lien is not accepted.','Accept the final lien on the Settlement tab.','settlement/negotiations'); return; }
       var hi=(r.hiId&&c.hi&&c.hi[r.hiId])||{};
-      meds.push({ key:'hi:'+(r.hiId||name), payee:name, payTo:hi.company||name, payAddress:hi.address||'', attn:'', acct:hi.file||'', original:o||a||0, amount:a||0, isHI:true }); });
+      meds.push({ key:'hi:'+(r.hiId||name), payee:name, payTo:hi.company||name, payAddress:hi.address||'', attn:'', acct:hi.file||'', original:o||a||0, amount:a||0, isHI:true, ord:200000+hj }); });
+    function byOrd(a,b){ return a.ord-b.ord; }
+    meds.sort(byOrd);
 
     // Addresses for Kevin's email (D35) — one warning per payee CasePeer has no address for.
     // Misc liens + advances (child support, loans)
@@ -445,7 +449,7 @@ var KCORE = (function(){
     var miscTotal=r2(misc.reduce(function(s,x){return s+x.amount;},0)), advTotal=r2(adv.reduce(function(s,x){return s+x.amount;},0)), trustTotal=r2(trust.reduce(function(s,x){return s+x.amount;},0));
     var net=r2(gross-feeTotal-costSum-medsTotal-miscTotal-advTotal-trustTotal);
     // Draft mode (D34): includes pending lines at their current amount so the negotiator can see where the case stands.
-    var medsDraft=meds.concat(draftMeds), medsDraftTotal=r2(medsDraft.reduce(function(s,m){return s+m.amount;},0));
+    var medsDraft=meds.concat(draftMeds).sort(byOrd), medsDraftTotal=r2(medsDraft.reduce(function(s,m){return s+m.amount;},0));
     var medsDraftOriginal=r2(medsDraft.reduce(function(s,m){return s+(m.original||m.amount);},0));
     var netDraft=r2(gross-feeTotal-costSum-medsDraftTotal-miscTotal-advTotal-trustTotal);
     // CasePeer's box counts unaccepted lines at their original bill, so Hold Harmless lines are added back here (verified on Ibarra 2026-09-30).
@@ -559,7 +563,7 @@ var KCORE = (function(){
    A panel that slides in over the CasePeer case page. Uses a Shadow DOM so
    CasePeer's styles can't break it and it can't break CasePeer. */
 (function(){
-  var VERSION='1.7-pilot (2026-10-13)';
+  var VERSION='1.9-pilot (2026-10-27)';
   var m=location.pathname.match(/\/case\/(\d+)\//);
   var old=document.getElementById('kal-disb-builder-host'); if(old) old.remove();
   var host=document.createElement('div'); host.id='kal-disb-builder-host';
