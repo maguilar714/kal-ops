@@ -81,7 +81,9 @@ USER_TO_REP = {
 
 CM_EMAILS = {
     'damny@kalattorneys.com',
-    'crish@kalattorneys.com',
+    'cris@kalattorneys.com',     # was crish@ until 2026-12-26 -- no such Quo user, so Cris's calls never counted
+    'jesus@kalattorneys.com',
+    'maybis@kalattorneys.com',
     'lucy@kalattorneys.com',
     'erick@kalattorneys.com',
     'icela@kalattorneys.com',
@@ -603,17 +605,25 @@ async def async_main(target):
 
     if cm_calls_to_post:
         print(f'  > posting {len(cm_calls_to_post)} CM call records to Railway...', file=sys.stderr)
+        # /quo-calls has needed a token since 2026-07-13. This job sends the SHARED_SECRET it
+        # already holds; server.js accepts it for this one write (added 2026-12-26).
+        headers = {'Content-Type': 'application/json'}
+        if SHARED_SECRET:
+            headers['Authorization'] = 'Bearer ' + SHARED_SECRET
+        posted = 0
         for record in cm_calls_to_post:
             try:
                 body = json.dumps(record).encode('utf-8')
                 req = urllib.request.Request(
                     f'{RAILWAY_URL}/quo-calls', data=body,
-                    headers={'Content-Type': 'application/json'}, method='POST')
+                    headers=headers, method='POST')
                 with urllib.request.urlopen(req, timeout=10) as r:
                     r.read()
+                posted += 1
             except Exception as e:
-                print(f'  ! Railway post failed for {record["phone"]}: {e}', file=sys.stderr)
-        print(f'  ✓ {len(cm_calls_to_post)} CM call records posted to Railway', file=sys.stderr)
+                print(f'  ! Railway post failed for number ending {record["phone"][-4:]}: {e}', file=sys.stderr)
+        mark = '✓' if posted == len(cm_calls_to_post) else '! FAILED:'
+        print(f'  {mark} {posted} of {len(cm_calls_to_post)} CM call records saved to Railway', file=sys.stderr)
     else:
         print('  > No CM intro calls detected today', file=sys.stderr)
     # ──────────────────────────────────────────────────────────────────────

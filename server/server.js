@@ -88,6 +88,15 @@ function requireAdminAuth(req, res) {
   return true;
 }
 
+// True when the request carries SHARED_SECRET. Writes no response, so a caller can
+// fall through to another check. Used for one thing: the nightly Quo job's POST /quo-calls.
+function hasSharedSecret(req) {
+  const header = req.headers['authorization'] || '';
+  const a = Buffer.from(header.startsWith('Bearer ') ? header.slice(7) : '');
+  const b = Buffer.from(SHARED_SECRET || '');
+  return b.length > 0 && a.length === b.length && require('crypto').timingSafeEqual(a, b);
+}
+
 async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS case_flags (case_name TEXT PRIMARY KEY, flag TEXT NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS case_notes (case_name TEXT PRIMARY KEY, note TEXT NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW())`);
@@ -158,7 +167,10 @@ const server = http.createServer(async (req, res) => {
   // returned above, so this never blocks CORS. /health stays open; /quo-data keeps
   // its own SHARED_SECRET check inside its handlers below.
   const DASH_PROTECTED = ['/flags', '/notes', '/contacts', '/quo-calls', '/junior'];
-  if (DASH_PROTECTED.indexOf(url) !== -1) {
+  // One exception: the nightly Quo job may POST /quo-calls with SHARED_SECRET, which it already
+  // holds. The 2026-07-13 lock left that job with no accepted token, so its saves failed until 2026-12-26.
+  const quoJobWrite = req.method === 'POST' && url === '/quo-calls' && hasSharedSecret(req);
+  if (DASH_PROTECTED.indexOf(url) !== -1 && !quoJobWrite) {
     if (!requireDashAuth(req, res)) return;
   }
 

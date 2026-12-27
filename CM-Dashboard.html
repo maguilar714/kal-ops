@@ -277,7 +277,7 @@ tr.row-done .case-name,tr.row-done .ct2{color:var(--ink-3)}
     <div class="left"><div class="accent-rule"></div><h2>CM Performance</h2></div>
     <div style="display:flex;align-items:center;gap:14px">
       <div class="seg" id="wys-seg" style="display:inline-flex;background:rgba(0,0,0,0.05);border-radius:6px;padding:3px;gap:2px">
-        <button class="on" data-period="ytd" onclick="setPeriod('ytd')" style="border:0;background:#fff;padding:6px 14px;font-size:12.5px;font-weight:500;color:var(--ink);border-radius:6px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)">2026 YTD</button>
+        <button class="on" data-period="ytd" onclick="setPeriod('ytd')" style="border:0;background:#fff;padding:6px 14px;font-size:12.5px;font-weight:500;color:var(--ink);border-radius:6px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)"><span class="kal-yr">2026</span> YTD</button>
         <button data-period="mtd" onclick="setPeriod('mtd')" style="border:0;background:transparent;padding:6px 14px;font-size:12.5px;font-weight:500;color:var(--ink-2);border-radius:6px;cursor:pointer">This month</button>
       </div>
       <div class="seg" id="wys-scope-seg" style="display:inline-flex;background:rgba(0,0,0,0.05);border-radius:6px;padding:3px;gap:2px">
@@ -306,10 +306,12 @@ tr.row-done .case-name,tr.row-done .ct2{color:var(--ink-3)}
 
   <div class="note"><b>Not shown here:</b> settlement dollar totals and attorney fees. Those live on the leadership Pipeline tab.</div>
 
-  <div class="foot">KAL Ops &middot; CM Performance &middot; v6.6 &middot; <span id="live-status">connecting&hellip;</span></div>
+  <div class="foot">KAL Ops &middot; CM Performance &middot; v6.7 &middot; <span id="live-status">connecting&hellip;</span></div>
 </div>
 
 <script>
+// Year label follows the calendar (2026-12-26).
+document.querySelectorAll('.kal-yr').forEach(function(el){ el.textContent = new Date().getFullYear(); });
 /* ============================================================================
    ROSTER — from KAL Context/CLAUDE.md "Case Managers (mostly remote)" section
    + Kausar Sarwari (Executive Team, carries her own CM caseload on $250k+ cases).
@@ -581,7 +583,7 @@ async function loadAndRender(){
 
   try{
     var [demands, settlement, calendar] = await Promise.all([
-      fetchAll('/api/v1/case/demands/?datesent__gte=2024-01-01&datesent__lte=2026-12-31'),
+      fetchAll('/api/v1/case/demands/?datesent__gte=2024-01-01&datesent__lte='+new Date().getFullYear()+'-12-31'),
       fetchAll('/api/v1/case/settlement-overview/'),
       fetchAll('/api/v1/case/calendar/'),
       _loadContacts(),

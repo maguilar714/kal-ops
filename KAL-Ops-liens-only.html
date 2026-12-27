@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>KAL Operations · v6.0</title>
+<title>KAL Operations · v6.1</title>
 <template id="__bundler_thumbnail" data-bg-color="#f7f5f0">
   <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
     <rect x="60" y="60" width="1080" height="80" rx="10" fill="#1d1d1f"/>
@@ -4243,14 +4243,14 @@ function renderDataQuality(raw){
         fetchAll('/api/v1/case/lien-negotiations-management/lien-negotiations/'),
         fetchAll('/api/v1/case/lien-negotiations-overview/'),
         fetchAll('/api/v1/case/disbursement-overview/'),
-        fetchAll('/api/v1/case/check-deposits/?check_date__gte=2025-01-01&check_date__lte=2026-12-31')
+        fetchAll('/api/v1/case/check-deposits/?check_date__gte=2025-01-01&check_date__lte='+new Date().getFullYear()+'-12-31')
       ]);
       // fees-in is no longer used for the team's fee KPI (the meter reads the firm % published to
       // Railway). Still fetched for the disbursed-panel inline per-case fee display. Estimate fallback
       // removed 2026-06-24; on failure the inline fees simply blank rather than showing an estimate.
       var feesIn = [];
       try {
-        feesIn = await fetchAll('/api/v1/case/fees-in/?check_date__gte=2025-01-01&check_date__lte=2026-12-31');
+        feesIn = await fetchAll('/api/v1/case/fees-in/?check_date__gte=2025-01-01&check_date__lte='+new Date().getFullYear()+'-12-31');
       } catch(feErr){
         console.warn('[KAL Lien Ops] fees-in unavailable ('+((feErr&&feErr.message)||'error')+')');
       }
