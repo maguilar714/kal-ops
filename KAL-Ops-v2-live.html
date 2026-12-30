@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>KAL Operations · v7.2</title>
+<title>KAL Operations · v7.3</title>
 <template id="__bundler_thumbnail" data-bg-color="#f7f5f0">
   <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
     <rect x="60" y="60" width="1080" height="80" rx="10" fill="#1d1d1f"/>
@@ -2386,7 +2386,7 @@ table.t th .sort-ind{display:inline-block;margin-left:3px;font-size:9px;color:va
   </section>
 
   <footer class="foot">
-    <div>KAL Operations · v7.2 · live data</div>
+    <div>KAL Operations · v7.3 · live data</div>
     <div>Tabs <kbd>1</kbd>–<kbd>6</kbd> · SOL <kbd>6</kbd> · Period <kbd>Y</kbd> · Tweaks toolbar to customize</div>
   </footer>
 </div>
@@ -7433,6 +7433,81 @@ function renderDataQuality(raw){
     });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind); else bind();
+})();</script>
+<!-- v7.3 note box + note preview. Keep this block identical in KAL-Ops-v2-live.html and KAL-Settlement-Dashboard.html. -->
+<style>
+  /* Settlement tabs + CM Performance: the panel edge clipped the old CSS preview, so a floating one replaces it. */
+  [data-page="settled"] .note-wrap[data-tip]:hover::after,
+  [data-page="settlements"] .note-wrap[data-tip]:hover::after,
+  [data-page="cm"] .note-wrap[data-tip]:hover::after,
+  [data-page="cmperf"] .note-wrap[data-tip]:hover::after{display:none !important}
+  #kal-note-tip{position:fixed;z-index:9000;display:none;pointer-events:none;box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:hidden;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px 12px;font-family:var(--ui);font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+</style>
+<script>(function(){
+  var PAGES = ['settled','settlements','cm','cmperf'];
+  function inScope(el){
+    var p = el.closest('[data-page]');
+    return !!p && PAGES.indexOf(p.getAttribute('data-page')) >= 0;
+  }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(v, Math.max(lo, hi))); }
+
+  // Preview: opens below the note, or above it when there is no room below.
+  var tip = document.createElement('div');
+  tip.id = 'kal-note-tip';
+  document.body.appendChild(tip);
+  function hideTip(){ tip.style.display = 'none'; }
+  document.addEventListener('mouseover', function(e){
+    var w = e.target.closest && e.target.closest('.note-wrap[data-tip]');
+    var text = w && w.getAttribute('data-tip');
+    if(!text || !inScope(w)){ hideTip(); return; }
+    tip.textContent = text;
+    tip.style.left = '0px'; tip.style.top = '0px'; tip.style.display = 'block';
+    var r = w.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    var top = r.bottom + 6;
+    if(top + t.height > window.innerHeight - 12) top = r.top - t.height - 6;
+    tip.style.left = clamp(r.left, 12, window.innerWidth - t.width - 12) + 'px';
+    tip.style.top = clamp(top, 12, window.innerHeight - t.height - 12) + 'px';
+  });
+  document.addEventListener('mousedown', hideTip, true);
+  window.addEventListener('scroll', hideTip, true);
+
+  // Note box: floats over the row, wide enough to read the whole note while typing. Saving is untouched.
+  document.addEventListener('focusin', function(e){
+    var ta = e.target;
+    if(!ta || ta.tagName !== 'TEXTAREA' || ta._kalBig || !ta.closest('td') || !inScope(ta)) return;
+    ta._kalBig = true;
+    hideTip();
+    var hold = document.createElement('div'); // keeps the row from collapsing under the floating box
+    hold.style.height = ta.offsetHeight + 'px';
+    ta.parentNode.insertBefore(hold, ta);
+    var s = ta.style;
+    s.position = 'fixed'; s.zIndex = '9001'; s.fontSize = '14px'; s.lineHeight = '1.5';
+    s.padding = '12px 14px'; s.borderRadius = '10px'; s.overflowY = 'auto';
+    s.boxShadow = '0 12px 30px rgba(0,0,0,.22)';
+    function place(){
+      if(!ta.isConnected){ stop(); return; }
+      var width = Math.min(480, window.innerWidth - 24), keep = ta.scrollTop;
+      s.width = width + 'px';
+      s.height = 'auto';
+      var h = Math.min(Math.max(ta.scrollHeight + 2, 170), Math.round(window.innerHeight * 0.6));
+      s.height = h + 'px';
+      var r = hold.getBoundingClientRect();
+      s.left = clamp(r.left, 12, window.innerWidth - width - 12) + 'px';
+      s.top = clamp(r.top, 12, window.innerHeight - h - 12) + 'px';
+      ta.scrollTop = keep;
+    }
+    function onScroll(ev){ if(ev.target !== ta) place(); }
+    function stop(){
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', place);
+    }
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', place);
+    ta.addEventListener('input', place);
+    ta.addEventListener('blur', stop);
+    place();
+    ta.scrollTop = ta.scrollHeight;
+  });
 })();</script>
 </body>
 </html>
