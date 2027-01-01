@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>KAL Operations · v7.3</title>
+<title>KAL Operations · v7.4</title>
 <template id="__bundler_thumbnail" data-bg-color="#f7f5f0">
   <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
     <rect x="60" y="60" width="1080" height="80" rx="10" fill="#1d1d1f"/>
@@ -708,8 +708,10 @@ table.t th .sort-ind{display:inline-block;margin-left:3px;font-size:9px;color:va
   .tagq-amt .src.blank{color:var(--amber)}
   .tagq-sel{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--ui);font-size:12px;padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:500;min-width:130px}
   .tagq-sel.empty{border:1px solid var(--blue);color:var(--blue);background:#f3f8fe;font-weight:600}
-  .tagq-date{border:1px solid var(--line);background:var(--surface);color:var(--ink-3);font-family:var(--num);font-size:12px;padding:4px 6px;border-radius:6px;width:118px}
-  .tagq-amtin{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--num);font-size:12px;padding:4px 6px;border-radius:6px;width:92px;text-align:right}
+  #cp-status{font-size:13.5px;color:var(--ink-2);margin:10px 0 0}
+  #cp-status.warn{font-size:15px;color:var(--ink);background:var(--surface);border:2px solid var(--ink);border-radius:8px;padding:12px 16px}
+  .cp-sub{font-size:11.5px;color:var(--ink-3);margin-top:2px}
+  #tagq .case-name a,#cp-fix .case-name a{color:inherit;text-decoration:underline;text-underline-offset:2px}
   .sb-legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--ink-3);padding:10px 16px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;margin:10px 0}
   .sb-legend b{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-4);margin-right:2px}
   .sb-sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
@@ -1209,10 +1211,11 @@ table.t th .sort-ind{display:inline-block;margin-left:3px;font-size:9px;color:va
           <button data-period="ytd">YTD</button>
         </div>
         <div style="font-size:12.5px;color:var(--ink-3)">
-          <b style="color:var(--ink-2)">Settled value</b> = accepted offer (CasePeer) · <b style="color:var(--ink-2)">Who</b> = tagged below
+          <b style="color:var(--ink-2)">Settled value</b> = accepted offers in CasePeer, by offer date · <b style="color:var(--ink-2)">Who</b> = picked below
         </div>
       </div>
 
+      <div id="cp-status" role="status"></div>
       <div class="kpi-grid" id="sb-kpis" style="margin-top:12px">
         <div class="kpi good"><div class="accent">MTD</div><div class="label">Total Settled</div><div class="row-v"><div class="value" id="sb-kpi-total">—</div></div><div class="sub" id="sb-kpi-total-sub">loading…</div></div>
         <div class="kpi"><div class="label">Settlements Closed</div><div class="row-v"><div class="value" id="sb-kpi-count">—</div></div><div class="sub" id="sb-kpi-count-sub">—</div></div>
@@ -1238,7 +1241,7 @@ table.t th .sort-ind{display:inline-block;margin-left:3px;font-size:9px;color:va
           <div class="seg" id="sb-mtx-seg"><button class="on" data-m="value">Value</button><button data-m="count">Settlements</button></div>
         </div>
         <div class="panel"><table class="t" id="sb-mtx"><thead><tr id="sb-mtx-head"></tr></thead><tbody id="sb-mtx-body"></tbody></table></div>
-        <div style="font-size:11.5px;color:var(--ink-4);margin-top:6px"><b style="color:var(--ink-3)">Value</b> = dollars settled per rep that month · <b style="color:var(--ink-3)">Settlements</b> = case count. June seeded from settlement log; later months grow live.</div>
+        <div style="font-size:11.5px;color:var(--ink-4);margin-top:6px"><b style="color:var(--ink-3)">Value</b> = dollars settled per rep that month · <b style="color:var(--ink-3)">Settlements</b> = cases with an accepted offer that month. Names were first tracked in June 2026, so earlier months mostly show under No name yet.</div>
       </div>
     </div>
 
@@ -1247,25 +1250,27 @@ table.t th .sort-ind{display:inline-block;margin-left:3px;font-size:9px;color:va
       <div class="section-title">
         <div class="left"><div class="accent-rule"></div>
           <h2><button class="sb-collapse" data-sect="sec-tag">▾</button>Tag who settled <span class="flag red" id="tagq-badge" style="font-size:10px;padding:2px 7px;display:none">0 untagged</span></h2></div>
-        <div class="hint">Cases CasePeer marks Settled · pick the rep to credit</div>
+        <div class="hint">Amount and date come from CasePeer · pick who gets the credit</div>
       </div>
       <div class="sect-body">
         <div class="sb-legend">
-          <b>Fields:</b>
-          <span><span class="sb-sw" style="background:var(--surface-3)"></span>Auto from CasePeer</span>
-          <span><span class="sb-sw" style="background:#f3f8fe;border:1px solid var(--blue)"></span>You enter (who + date)</span>
-          <span><span class="sb-sw" style="background:var(--green-bg)"></span>Amount auto-filled</span>
-          <span><span class="sb-sw" style="background:var(--amber-bg)"></span>Amount blank — confirm</span>
+          <span>Every settlement since June 2026. To change an amount or date, change the offer in CasePeer.</span>
           <span class="spacer" style="flex:1"></span>
-          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-2)"><input type="checkbox" id="tagq-untagged-only">Show untagged only</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-2)"><input type="checkbox" id="tagq-untagged-only">Show only cases with no name</label>
         </div>
         <div class="panel">
-          <div class="panel-head"><h3>Settled in CasePeer</h3><div class="meta-r" id="tagq-meta">—</div></div>
+          <div class="panel-head"><h3>Settlements</h3><div class="meta-r" id="tagq-meta">—</div></div>
           <table class="t" id="tagq">
-            <thead><tr><th>Case</th><th>Managing CM</th><th>Policy</th><th>Type</th><th class="num">Amount</th><th>Settled by</th><th>Date</th></tr></thead>
+            <thead><tr><th>Case</th><th>Managing CM</th><th>Policy</th><th>Type</th><th class="num">Amount</th><th>Offer date</th><th>Settled by</th></tr></thead>
             <tbody id="tagq-body"><tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ink-3)">Loading…</td></tr></tbody>
           </table>
         </div>
+
+        <div class="section-title">
+          <div class="left"><div class="accent-rule" style="background:var(--amber)"></div><h2>Fix in CasePeer (<span id="cp-fix-n">0</span>)</h2></div>
+          <div class="hint">Mark the offer accepted in CasePeer and it counts here</div>
+        </div>
+        <div class="panel"><table class="t" id="cp-fix"><thead><tr><th>Case</th><th>Managing CM</th><th>What's wrong</th></tr></thead><tbody id="cp-fix-body"></tbody></table></div>
       </div>
     </div>
 
@@ -2386,7 +2391,7 @@ table.t th .sort-ind{display:inline-block;margin-left:3px;font-size:9px;color:va
   </section>
 
   <footer class="foot">
-    <div>KAL Operations · v7.3 · live data</div>
+    <div>KAL Operations · v7.4 · live data</div>
     <div>Tabs <kbd>1</kbd>–<kbd>6</kbd> · SOL <kbd>6</kbd> · Period <kbd>Y</kbd> · Tweaks toolbar to customize</div>
   </footer>
 </div>
@@ -4643,105 +4648,218 @@ function renderPipeline(raw){
 
 /* =========================================================
    SETTLEMENT SCOREBOARD + TAG QUEUE  (added 2026-06-20)
-   - June 2026 seeded (frozen) from Mark's settlement log.
-   - Going forward: cases CasePeer marks Settled appear in the
-     tag queue; rep + date + amount are tagged and frozen into
-     Railway /notes under setl::<caseId>.
-   - Scoreboard sums frozen tags; seeded months (June) are NOT
-     double-counted from live tags.
+   - Amounts and dates come from accepted offers in CasePeer (v7.4).
+   - People only pick who settled it, saved in Railway /notes
+     under setl::<caseId>. Mark's June 2026 log only suggests names.
+   - Keep this section identical in Ops and Settlement.
    ========================================================= */
 var SETTLE_TEAM = ['Mark Thiry','Gustavo Altamirano','Eduardo Bonilla'];
+var SETTLE_LIT  = ['Litigation team'];
 var SETTLE_CMS  = ['Jose Duarte','Icela Parra','Rashel Prieto','Damny Castro','Cris Urbina','Ronald Agresott','Jesus Parra','Maybis Cantillo'];
-function _sbIsTeam(n){ return SETTLE_TEAM.indexOf((n||'').trim())>=0; }
-// June 2026 settlements from Mark's log. The figures live in the locked Railway /notes store
-// (key seed::settle::2026-06, JSON [[rep, isCM, amount], ...]), never in this public file (moved 2026-12-26).
-function _settleSeed(){
-  try{ return JSON.parse((_noteCache||{})['seed::settle::2026-06']||'[]').map(function(r){ return {rep:r[0], cm:r[1], amt:r[2], month:'2026-06'}; }); }
-  catch(e){ console.warn('[KAL] June 2026 settlement log unreadable:', e.message); return []; }
+var SETTLE_ROSTER = SETTLE_TEAM.concat(SETTLE_LIT, SETTLE_CMS), SB_NONE='No name yet';
+function _sbGroup(n){ return SETTLE_TEAM.indexOf(n)>=0?'team':(SETTLE_LIT.indexOf(n)>=0?'lit':(n===SB_NONE?'none':'cm')); }
+var SB_GROUPS=[['team','Settlement Team','Team subtotal'],['lit','Litigation','Litigation subtotal'],['cm','Case Managers — settled their own cases','CM-settled subtotal']];
+
+/* ---- Settled amounts and dates, read from CasePeer (v7.4) ----
+   A settlement is an accepted offer on the case's Settlement tab, counted in the month of its offer date.
+   Nothing typed here changes an amount. A tag (setl::<caseId>) only says who gets the credit.
+   What was read is shared in Railway /notes under cp::settled, so a page opens with the numbers already there
+   and only re-reads cases that changed. Reading is GET-only; nothing is ever written to CasePeer. */
+var CP_KEY='cp::settled', CP_REREAD_DAYS=3, CP_OLD_PER_RUN=60, CP_CHUNK=40;
+var CP={c:null, dirty:{}, running:false, read:0, todo:0, msg:'', first:false};
+function _cpT(s){ return String(s==null?'':s).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim(); }
+function _cpDate(s){
+  var m=/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/.exec(s||''); if(m) return (m[3].length===2?'20'+m[3]:m[3])+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);
+  m=/\b(\d{4}-\d\d-\d\d)\b/.exec(s||''); if(m) return m[1];
+  m=/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2}),? (\d{4})/i.exec(s||'');
+  return m?m[3]+'-'+('0'+(['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].toLowerCase())+1)).slice(-2)+'-'+('0'+m[2]).slice(-2):'';
 }
-var SEED_MONTHS = {'2026-06':true};
-
-var _sbPeriod='mtd', _sbMetric='value', _sbBound=false, _tagqRaw=null, _tagqUntaggedOnly=false;
-
-function _sbFmt(n){ return '$'+Math.round(n).toLocaleString(); }
-function _sbFmtK(n){ return n>=1000 ? '$'+Math.round(n/1000)+'K' : '$'+Math.round(n); }
-function _sbNowMonth(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
-function _sbPrevMonth(){ var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
-function _sbMonthFromDate(s){
-  if(!s) return null;
-  if(s.indexOf('/')>=0){ var p=s.split('/'); if(p.length===3) return p[2]+'-'+('0'+p[0]).slice(-2); }
-  if(s.length>=7) return s.slice(0,7);
+function _cpIso(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+// -> {o:[[date,amount]], blocks:n, name} or null when this is not a case page
+function _cpParse(html){
+  var doc=new DOMParser().parseFromString(html,'text/html');
+  if(!doc.getElementById('client-info-header')) return null;
+  var seen=[], out=[], blocks=0;
+  Array.prototype.forEach.call(doc.querySelectorAll('div[class]'),function(b){
+    if(!/Demands Summary/.test(b.className)) return; blocks++;
+    var t=b.parentElement.querySelector('table'); if(!t||seen.indexOf(t)>=0) return; seen.push(t);
+    Array.prototype.forEach.call(t.querySelectorAll('tbody tr'),function(tr){
+      var c=Array.prototype.map.call(tr.cells,function(x){return _cpT(x.textContent);}), name=tr.getAttribute('data-name')||'', st=c[2]||'';
+      if(/not accepted|unaccepted/i.test(name+' '+st)||!(/accepted/i.test(name)||/accepted|deposited/i.test(st))) return;
+      var m=String(c[3]||'').replace(/,/g,'').match(/\d+(\.\d+)?/), a=m?parseFloat(m[0]):0; if(!(a>0)) return;
+      out.push([_cpDate(c[0]),a]);
+    });
+  });
+  var h=doc.querySelector('#client-info-header .panel-title'); // name only; never read the rest of the header
+  return {o:out, blocks:blocks, name:h?_cpT(h.textContent).replace(/ - DOL.*/,''):''};
+}
+function _cpCases(){ // what CasePeer's lists say about each case that could have a settlement
+  var raw=_tagqRaw||{}, o={};
+  function add(id,name,cm){ if(id==null) return null; var c=o[id]||(o[id]={id:String(id),name:'',cm:'',status:'',touched:'',offers:[],dep:0,d:null}); if(name&&!c.name) c.name=name; if(cm&&!c.cm) c.cm=cm; return c; }
+  (raw.settlement||[]).concat(raw.litOverview||[]).forEach(function(s){ var c=add(s.id,s._casename,s.case_manager); if(c&&!c.status){ c.status=s.casestatus||''; c.touched=_cpDate(s.last_touched); } });
+  (raw.demands||[]).forEach(function(d){ var c=d.case&&add(d.case.id,d.case._casename,d.case_manager); if(!c) return; if(!c.d) c.d=d; c.offers.push(d.offer_amount==null?'':String(parseFloat(d.offer_amount)||0)); });
+  (raw.deposits||[]).forEach(function(d){ if((d.check_type||'').toLowerCase().indexOf('settlement')<0) return; var c=add(d.case_id,d.casename,d.case_manager); if(c) c.dep+=parseFloat(d.amount)||0; });
+  Object.keys(_noteCache||{}).forEach(function(k){ if(k.indexOf('setl::')===0){ var t=_sbGetTag(k.slice(6)); if(t&&t.who) add(k.slice(6)); } });
+  Object.keys(o).forEach(function(id){ var c=o[id]; c.key=c.offers.sort().join(',')+'|'+Math.round(c.dep*100)/100; });
+  return o;
+}
+function _cpFrom(notes){ try{ var x=JSON.parse((notes||{})[CP_KEY]||'null'); return (x&&x.v===1&&x.c)||{}; }catch(e){ return {}; } }
+function _cpStore(){ if(!CP.c) CP.c=_cpFrom(_noteCache); return CP.c; }
+function _cpDue(cases){ // new and changed cases first, then a few of the oldest
+  var st=_cpStore(), now=Date.now()/1000, a=[], old=[];
+  Object.keys(cases).forEach(function(id){
+    var c=cases[id], r=st[id], hot=c.status==='Settled'||c.dep>0||!!_sbGetTag(id);
+    if(!r){ a.push([hot?0:1,id]); return; }
+    if((c.status&&c.status!==r.s)||c.key!==r.k||(c.touched&&c.touched!==r.l)) a.push([2,id]);
+    else if(now-r.t>3600&&(c.touched>=_cpIso(new Date(r.t*1000))||(c.status==='Settled'&&!r.o.length))) a.push([3,id]);
+    else if(now-r.t>CP_REREAD_DAYS*86400) old.push([r.t,id]);
+  });
+  old.sort(function(x,y){return x[0]-y[0];});
+  a.forEach(function(x){ x.push(Math.random()); }); a.sort(function(x,y){ return x[0]-y[0]||x[2]-y[2]; }); // random inside a group, so two open pages don't read the same cases
+  return a.concat(old.slice(0,CP_OLD_PER_RUN)).map(function(x){return x[1];});
+}
+async function _cpPull(){ // take in what other people's pages have read since
+  var r=await fetch(_RAILWAY_URL+'/notes'); if(!r.ok) throw new Error('saved numbers');
+  var theirs=_cpFrom(await r.json()), mine=_cpStore();
+  Object.keys(theirs).forEach(function(id){ if(!mine[id]||theirs[id].t>mine[id].t){ mine[id]=theirs[id]; delete CP.dirty[id]; } });
+}
+async function _cpPush(){
+  if(!Object.keys(CP.dirty).length) return;
+  await _cpPull(); var sent=CP.dirty; CP.dirty={};
+  var note=JSON.stringify({v:1,c:CP.c});
+  try{ var r=await fetch(_RAILWAY_URL+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseName:CP_KEY,note:note})}); if(!r.ok) throw new Error('save'); _noteCache[CP_KEY]=note; }
+  catch(e){ Object.keys(sent).forEach(function(k){CP.dirty[k]=1;}); throw e; }
+}
+async function _cpGet(id){ // -> parsed page, 'gone', or null after 3 tries
+  for(var n=0;n<3&&!CP.stop;n++){
+    try{
+      var r=await fetch('/case/'+encodeURIComponent(id)+'/settlement/negotiations/',{credentials:'include'});
+      if(/\/login\b/.test(r.url)||r.status===401){ CP.stop='CasePeer signed you out. Sign in and refresh.'; return null; }
+      if(r.status===403){ CP.stop='Your CasePeer login can\'t open Settlement tabs, so this page can\'t check for changes.'; return null; }
+      if(r.status===404) return 'gone';
+      if(r.ok) return _cpParse(await r.text());
+    }catch(e){}
+    await new Promise(function(z){ setTimeout(z,1500*(n+1)); });
+  }
   return null;
 }
-// frozen seed + live tags (live tags in a seeded month are skipped to avoid double-count)
+async function _cpRun(){
+  if(CP.running||location.hostname!=='my.casepeer.com'||!_tagqRaw||!(_tagqRaw.settlement||[]).length) return;
+  CP.running=true; CP.stop=''; CP.msg=''; CP.read=0; CP.failed=0; var bad=0, start=Math.floor(Date.now()/1000);
+  try{
+    await _cpPull();
+    var cases=_cpCases(), due=_cpDue(cases); CP.todo=due.length; _cpDraw();
+    while(due.length&&!CP.stop){
+      var batch=due.slice(0,CP_CHUNK), i=0;
+      await Promise.all([1,2,3,4].map(async function(){
+        while(i<batch.length&&!CP.stop){
+          var id=batch[i++], c=cases[id], p=await _cpGet(id), was=CP.c[id]; if(CP.stop) return; CP.read++;
+          // A summary with no table under it means no offers yet. No summary at all, on a case with a demand or known offers, is a bad read.
+          if(!p||(p!=='gone'&&!p.blocks&&(c.d||(was&&was.o.length)))){ CP.failed++; if(++bad>=12) CP.stop='CasePeer pages aren\'t loading right now.'; continue; }
+          bad=0;
+          var r={t:Math.floor(Date.now()/1000),o:p==='gone'?[]:p.o,s:c.status||(was&&was.s)||'',l:c.touched||(was&&was.l)||'',k:c.key}; if(!c.name&&p.name) r.n=p.name;
+          CP.c[id]=r; CP.dirty[id]=1; if(CP.read%5===0) _cpStatus();
+        }
+      }));
+      await _cpPush(); _cpDraw();
+      due=due.slice(CP_CHUNK).filter(function(id){ return !(CP.c[id]&&CP.c[id].t>=start); }); CP.todo=CP.read+due.length; // skip what someone else's page just read
+    }
+  }catch(e){ CP.stop=/saved numbers/.test(e.message)?'The saved numbers didn\'t load. Refresh to try again.':(e.message==='save'?'The latest check didn\'t save. Refresh to try again.':'The check stopped: '+e.message); console.warn('[KAL] settled check:',e); }
+  CP.running=false; CP.msg=CP.stop||(CP.failed?CP.failed+(CP.failed===1?' case':' cases')+' couldn\'t be read. The next refresh tries again.':''); _cpDraw();
+}
+function _cpDraw(){ renderScoreboard(_tagqRaw); _sbDrawQueue(); }
+function _cpStatus(){
+  var el=document.getElementById('cp-status'); if(!el) return;
+  var st=_cpStore(), cases=_cpCases(), ids=Object.keys(cases), miss=ids.filter(function(i){return !st[i];}).length, last=0; Object.keys(st).forEach(function(i){ if(st[i].t>last) last=st[i].t; });
+  CP.first=miss>Math.max(20,ids.length*0.02);
+  var h='';
+  if(CP.first) h='<b>These totals are not complete yet.</b> '+(ids.length-miss).toLocaleString()+' of '+ids.length.toLocaleString()+' cases read from CasePeer.'+(CP.running?' Keep this page open. The first read takes about 7 minutes and happens once for the whole firm.':'');
+  else if(CP.running) h='Checking CasePeer for changes: '+CP.read+' of '+CP.todo+' cases.';
+  else if(last) h='From accepted offers in CasePeer. Last checked '+new Date(last*1000).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.';
+  if(CP.msg) h+=(h?' ':'')+'<b>'+_esc(CP.msg)+'</b>';
+  el.innerHTML=h; el.className=CP.first||CP.msg?'warn':'';
+}
+
+// June 2026: Mark's log (private /notes, key seed::settle::2026-06, frozen June 20) has names and amounts but no case ids.
+// It only suggests a name, and only when the amount can belong to one person. It never adds to a total.
+function _sbJuneNames(){
+  var log=[], st=_cpStore(), out={}, rows={}, cs={};
+  try{ log=JSON.parse((_noteCache||{})['seed::settle::2026-06']||'[]'); }catch(e){}
+  log.forEach(function(r){ var a=Math.round(r[2]*100); (rows[a]=rows[a]||[]).push(r[0]); });
+  Object.keys(st).forEach(function(id){ var s=0; st[id].o.forEach(function(o){ if(o[0]>='2026-06-01'&&o[0]<='2026-06-20') s+=o[1]; }); s=Math.round(s*100); if(s&&rows[s]) (cs[s]=cs[s]||[]).push(id); });
+  Object.keys(cs).forEach(function(a){
+    var left=rows[a].slice(), open=cs[a].filter(function(id){ var t=_sbGetTag(id); if(!t||!t.who) return true; var i=left.indexOf(t.who); if(i>=0) left.splice(i,1); return false; });
+    if(left.length&&open.length<=left.length&&left.every(function(n){return n===left[0];})) open.forEach(function(id){ out[id]=left[0]; });
+  });
+  return out;
+}
+
+var _sbPeriod='mtd', _sbMetric='value', _sbBound=false, _tagqRaw=null, _tagqUntaggedOnly=false, _sbYear='';
+
+function _sbFmt(n){ return '$'+Math.round(n).toLocaleString(); }
+function _sbFmtK(n){ return n>=1000 ? '$'+Math.round(n/1000).toLocaleString()+'K' : '$'+Math.round(n); }
+function _sbNowMonth(){ return _cpIso(new Date()).slice(0,7); }
+function _sbPrevMonth(){ var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return _cpIso(d).slice(0,7); }
+function _sbWho(id,june){ var t=_sbGetTag(id); return (t&&t.who)||(june||{})[id]||''; }
+// one record per case per month
 function _sbAllRecords(){
-  var recs = _settleSeed();
-  try {
-    Object.keys(_noteCache||{}).forEach(function(k){
-      if(k.indexOf('setl::')!==0) return;
-      var v=_noteCache[k]; if(!v) return;
-      var o; try{ o=(typeof v==='string')?JSON.parse(v):v; }catch(e){ return; }
-      if(!o||!o.who||o.amt==null) return;
-      var mo=_sbMonthFromDate(o.date); if(!mo) return;
-      if(SEED_MONTHS[mo]) return;
-      recs.push({rep:o.who, cm:!_sbIsTeam(o.who), amt:parseFloat(o.amt)||0, month:mo});
-    });
-  } catch(e){}
+  var st=_cpStore(), june=_sbJuneNames(), today=_cpIso(new Date()), recs=[];
+  Object.keys(st).forEach(function(id){
+    var by={}; st[id].o.forEach(function(o){ if(!o[0]||o[0]>today) return; var m=o[0].slice(0,7); by[m]=(by[m]||0)+o[1]; });
+    var who=_sbWho(id,june)||SB_NONE; Object.keys(by).forEach(function(m){ recs.push({rep:who,g:_sbGroup(who),amt:by[m],month:m}); });
+  });
   return recs;
 }
 function _sbInPeriod(rec){
   if(_sbPeriod==='mtd') return rec.month===_sbNowMonth();
   if(_sbPeriod==='prev') return rec.month===_sbPrevMonth();
-  return rec.month && rec.month.slice(0,4)===String(new Date().getFullYear()); // ytd
+  return rec.month.slice(0,4)===String(new Date().getFullYear()-(_sbPeriod==='lasty'?1:0));
 }
 
 function renderScoreboard(raw){
   var $=function(id){return document.getElementById(id);};
-  var recs=_sbAllRecords().filter(_sbInPeriod);
-  var by={}; recs.forEach(function(r){ if(!by[r.rep]) by[r.rep]={rep:r.rep,cm:r.cm,n:0,sum:0}; by[r.rep].n++; by[r.rep].sum+=r.amt; });
-  var arr=Object.keys(by).map(function(k){return by[k];});
-  var team=arr.filter(function(x){return !x.cm;}).sort(function(a,b){return b.sum-a.sum;});
-  var cms =arr.filter(function(x){return x.cm;}).sort(function(a,b){return b.sum-a.sum;});
-  var teamN=team.reduce(function(s,x){return s+x.n;},0), teamV=team.reduce(function(s,x){return s+x.sum;},0);
-  var cmN=cms.reduce(function(s,x){return s+x.n;},0), cmV=cms.reduce(function(s,x){return s+x.sum;},0);
-  var totN=teamN+cmN, totV=teamV+cmV;
-
-  if($('sb-kpi-total')) $('sb-kpi-total').textContent=_sbFmtK(totV);
-  if($('sb-kpi-total-sub')) $('sb-kpi-total-sub').textContent=totN+' cases settled';
-  if($('sb-kpi-count')) $('sb-kpi-count').textContent=totN;
-  if($('sb-kpi-count-sub')) $('sb-kpi-count-sub').textContent=totN?('Avg '+_sbFmtK(totV/totN)+' per case'):'—';
-  if($('sb-kpi-team')) $('sb-kpi-team').textContent=_sbFmtK(teamV);
-  if($('sb-kpi-team-sub')) $('sb-kpi-team-sub').textContent=teamN+' closed · Mark, Gus & Eduardo';
-  if($('sb-kpi-cm')) $('sb-kpi-cm').textContent=_sbFmtK(cmV);
-  if($('sb-kpi-cm-sub')) $('sb-kpi-cm-sub').textContent=cmN+' settled'+(totV?(' · '+Math.round(cmV/totV*100)+'% of $'):'');
-
-  var plab=_sbPeriod==='mtd'?'this month':(_sbPeriod==='prev'?'prior month':_KAL_YR+' YTD');
-  if($('sb-table-title')) $('sb-table-title').textContent='Who settled · '+plab;
-  if($('sb-stamp-meta')) $('sb-stamp-meta').textContent=totN+' settlements';
-  if($('sb-stamp-title')) $('sb-stamp-title').textContent='Settled · '+(_sbPeriod==='mtd'?'MTD':(_sbPeriod==='prev'?'prior':'YTD'));
+  _cpStatus();
+  var recs=_sbAllRecords().filter(_sbInPeriod), by={}, tot={team:[0,0],lit:[0,0],cm:[0,0],none:[0,0]}, totN=0, totV=0;
+  SETTLE_ROSTER.forEach(function(n){ by[n]={rep:n,g:_sbGroup(n),n:0,sum:0}; });
+  recs.forEach(function(r){ if(!by[r.rep]) by[r.rep]={rep:r.rep,g:r.g,n:0,sum:0}; by[r.rep].n++; by[r.rep].sum+=r.amt; tot[r.g][0]++; tot[r.g][1]+=r.amt; totN++; totV+=r.amt; });
+  var arr=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.sum-a.sum||(a.rep<b.rep?-1:1);});
+  function put(id,t){ if($(id)) $(id).textContent=t; }
+  put('sb-kpi-total',_sbFmtK(totV));
+  put('sb-kpi-total-sub',totN+' settlements'+(tot.none[0]?' · '+tot.none[0]+' with no name yet':''));
+  put('sb-kpi-count',totN);
+  put('sb-kpi-count-sub',totN?('Avg '+_sbFmtK(totV/totN)+' each'):'—');
+  put('sb-kpi-team',_sbFmtK(tot.team[1]));
+  put('sb-kpi-team-sub',tot.team[0]+' closed · Mark, Gus & Eduardo');
+  put('sb-kpi-cm',_sbFmtK(tot.cm[1]));
+  put('sb-kpi-cm-sub',tot.cm[0]+' settled'+(totV?(' · '+Math.round(tot.cm[1]/totV*100)+'% of $'):''));
+  var yr=new Date().getFullYear(), plab=_sbPeriod==='mtd'?'this month':(_sbPeriod==='prev'?'prior month':(_sbPeriod==='lasty'?String(yr-1):yr+' YTD')), short={mtd:'MTD',prev:'prior',ytd:'YTD',lasty:String(yr-1)}[_sbPeriod];
+  put('sb-table-title','Who settled · '+plab);
+  put('sb-stamp-meta',totN+' settlements');
+  put('sb-stamp-title','Settled · '+short);
+  var acc=document.querySelector('#sb-kpis .kpi.good .accent'); if(acc) acc.textContent=short;
 
   var bi=$('sb-briefing-items');
   if(bi) bi.innerHTML=
-    '<div class="item blue"><span class="marker">'+_sbFmt(totV)+'</span><span>settled across '+totN+' cases.</span></div>'+
-    '<div class="item blue"><span class="marker">'+teamN+'</span><span>closed by the settlement team.</span></div>'+
-    '<div class="item purple"><span class="marker">'+cmN+'</span><span>settled by case managers.</span></div>';
+    '<div class="item blue"><span class="marker">'+_sbFmt(totV)+'</span><span>settled across '+totN+' settlements.</span></div>'+
+    '<div class="item blue"><span class="marker">'+tot.team[0]+'</span><span>closed by the settlement team.</span></div>'+
+    '<div class="item purple"><span class="marker">'+tot.cm[0]+'</span><span>settled by case managers.</span></div>'+
+    (tot.lit[0]?'<div class="item blue"><span class="marker">'+tot.lit[0]+'</span><span>settled in litigation.</span></div>':'')+
+    (tot.none[0]?'<div class="item amber"><span class="marker">'+tot.none[0]+'</span><span>counted, but nobody has the credit yet.</span></div>':'');
 
-  var maxV=Math.max.apply(null,arr.map(function(x){return x.sum;}).concat([1]));
-  var body=$('sb-table-body');
+  var maxV=Math.max.apply(null,arr.map(function(x){return x.sum;}).concat([1])), body=$('sb-table-body');
   if(body){
-    function row(x){
-      var w=Math.round(x.sum/maxV*100);
-      var ini=x.rep.split(' ').map(function(p){return p[0]||'';}).join('').slice(0,2).toUpperCase();
-      var avc=x.cm?'cm':'team', barc=x.cm?'purple':'blue', role=x.cm?'<span class="sb-role">CM</span>':'';
-      return '<tr><td class="name"><span class="sb-who"><span class="sb-av '+avc+'">'+ini+'</span>'+_esc(x.rep)+'</span>'+role+'</td>'+
-        '<td class="num">'+x.n+'</td><td class="num">'+_sbFmt(x.sum/x.n)+'</td>'+
-        '<td class="num"><span class="bic '+barc+'"><span class="barfill" style="width:'+w+'%"></span><span class="barlbl">'+_sbFmt(x.sum)+'</span></span></td></tr>';
-    }
+    var avg=function(n,v){ return n?_sbFmt(v/n):'—'; };
+    var row=function(x){
+      var w=Math.round(x.sum/maxV*100), ini=x.rep.split(' ').map(function(p){return p[0]||'';}).join('').slice(0,2).toUpperCase(), role=x.g==='cm'?'<span class="sb-role">CM</span>':'';
+      return '<tr><td class="name"><span class="sb-who"><span class="sb-av '+(x.g==='cm'?'cm':'team')+'">'+_esc(ini)+'</span>'+_esc(x.rep)+'</span>'+role+'</td>'+
+        '<td class="num">'+x.n+'</td><td class="num">'+avg(x.n,x.sum)+'</td>'+
+        '<td class="num"><span class="bic '+(x.g==='cm'?'purple':'blue')+'"><span class="barfill" style="width:'+w+'%"></span><span class="barlbl">'+_sbFmt(x.sum)+'</span></span></td></tr>';
+    };
+    var sub=function(l,t){ return '<tr class="subtot"><td>'+l+'</td><td class="num">'+t[0]+'</td><td class="num">'+avg(t[0],t[1])+'</td><td class="num">'+_sbFmt(t[1])+'</td></tr>'; };
     var html='';
-    if(team.length){ html+='<tr class="grp"><td colspan="4">Settlement Team</td></tr>'; team.forEach(function(x){html+=row(x);}); html+='<tr class="subtot"><td>Team subtotal</td><td class="num">'+teamN+'</td><td class="num">'+(teamN?_sbFmt(teamV/teamN):'—')+'</td><td class="num">'+_sbFmt(teamV)+'</td></tr>'; }
-    if(cms.length){ html+='<tr class="grp"><td colspan="4">Case Managers — settled their own cases</td></tr>'; cms.forEach(function(x){html+=row(x);}); html+='<tr class="subtot"><td>CM-settled subtotal</td><td class="num">'+cmN+'</td><td class="num">'+(cmN?_sbFmt(cmV/cmN):'—')+'</td><td class="num">'+_sbFmt(cmV)+'</td></tr>'; }
-    html+='<tr class="firm"><td>Firm total</td><td class="num">'+totN+'</td><td class="num">'+(totN?_sbFmt(totV/totN):'—')+'</td><td class="num">'+_sbFmt(totV)+'</td></tr>';
-    if(!arr.length) html='<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--ink-3)">No settlements tagged for this period.</td></tr>';
+    SB_GROUPS.forEach(function(g){ var list=arr.filter(function(x){return x.g===g[0];}); html+='<tr class="grp"><td colspan="4">'+g[1]+'</td></tr>'+list.map(row).join('')+(list.length>1?sub(g[2],tot[g[0]]):''); });
+    if(tot.none[0]) html+=sub(SB_NONE,tot.none);
+    html+='<tr class="firm"><td>Firm total</td><td class="num">'+totN+'</td><td class="num">'+avg(totN,totV)+'</td><td class="num">'+_sbFmt(totV)+'</td></tr>';
     body.innerHTML=html;
   }
   renderSbMatrix();
@@ -4749,77 +4867,77 @@ function renderScoreboard(raw){
 }
 
 function renderSbMatrix(){
-  var yr=String(new Date().getFullYear());
-  var recs=_sbAllRecords().filter(function(r){return r.month && r.month.slice(0,4)===yr;});
-  var monthsSet={}; recs.forEach(function(r){monthsSet[r.month]=true;});
-  var months=Object.keys(monthsSet).sort(); if(!months.length) months=[_sbNowMonth()];
-  var moLab=function(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m.slice(5),10)-1];};
-  var reps={}; recs.forEach(function(r){ if(!reps[r.rep]) reps[r.rep]={rep:r.rep,cm:r.cm}; });
-  var repArr=Object.keys(reps).map(function(k){return reps[k];}).sort(function(a,b){ if(a.cm!==b.cm) return a.cm?1:-1; return a.rep<b.rep?-1:1; });
-  function val(rep,m){ var s=0,n=0; recs.forEach(function(r){ if(r.rep===rep&&r.month===m){s+=r.amt;n++;} }); return _sbMetric==='value'?s:n; }
+  var now=_sbNowMonth(), yr=_sbYear||now.slice(0,4), last=yr===now.slice(0,4)?parseInt(now.slice(5),10):12, months=[];
+  for(var i=1;i<=last;i++) months.push(yr+'-'+('0'+i).slice(-2));
+  var moLab=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var reps={}, firm={rep:'Firm',v:{}};
+  SETTLE_ROSTER.forEach(function(n){ reps[n]={rep:n,g:_sbGroup(n),v:{}}; });
+  _sbAllRecords().forEach(function(r){ if(r.month.slice(0,4)!==yr) return; var x=reps[r.rep]||(reps[r.rep]={rep:r.rep,g:r.g,v:{}}), a=_sbMetric==='value'?r.amt:1; x.v[r.month]=(x.v[r.month]||0)+a; firm.v[r.month]=(firm.v[r.month]||0)+a; });
+  var ord={team:0,lit:1,cm:2,none:3}, list=Object.keys(reps).map(function(k){return reps[k];}).sort(function(a,b){ return ord[a.g]-ord[b.g]||(a.rep<b.rep?-1:1); });
   function cell(v){ return _sbMetric==='value'?(v?_sbFmtK(v):'—'):(v||'—'); }
-  var head=document.getElementById('sb-mtx-head');
-  if(head){ var h='<th class="lbl">Rep</th>'; months.forEach(function(m){h+='<th>'+moLab(m)+'</th>';}); h+='<th class="ytd">YTD</th>'; head.innerHTML=h; }
-  var body=document.getElementById('sb-mtx-body');
-  if(body){ var html='';
-    repArr.forEach(function(rp){ var ytd=0,cells=''; months.forEach(function(m){ var v=val(rp.rep,m); ytd+=v; cells+='<td>'+cell(v)+'</td>'; }); var role=rp.cm?' <span class="sb-role">CM</span>':''; html+='<tr><td class="lbl name">'+_esc(rp.rep)+role+'</td>'+cells+'<td class="ytd">'+cell(ytd)+'</td></tr>'; });
-    var fcells='',fytd=0; months.forEach(function(m){ var s=0,n=0; recs.forEach(function(r){if(r.month===m){s+=r.amt;n++;}}); var v=_sbMetric==='value'?s:n; fytd+=v; fcells+='<td>'+cell(v)+'</td>'; });
-    html+='<tr class="firm"><td class="lbl">Firm</td>'+fcells+'<td class="ytd">'+cell(fytd)+'</td></tr>';
-    body.innerHTML=html;
-  }
+  function line(x,cls,role){ var ytd=0; return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="lbl name">'+_esc(x.rep)+(role?' <span class="sb-role">CM</span>':'')+'</td>'+months.map(function(m){ var v=x.v[m]||0; ytd+=v; return '<td>'+cell(v)+'</td>'; }).join('')+'<td class="ytd">'+cell(ytd)+'</td></tr>'; }
+  var head=document.getElementById('sb-mtx-head'), body=document.getElementById('sb-mtx-body');
+  if(head) head.innerHTML='<th class="lbl">Rep</th>'+months.map(function(m){return '<th>'+moLab[parseInt(m.slice(5),10)-1]+'</th>';}).join('')+'<th class="ytd">'+(last===12&&_sbYear?'Year':'YTD')+'</th>';
+  if(body) body.innerHTML=list.map(function(x){ return line(x,'',x.g==='cm'); }).join('')+line(firm,'firm');
 }
 
 function _sbTagKey(id){ return 'setl::'+id; }
 function _sbGetTag(id){ var v=(typeof _noteCache!=='undefined'&&_noteCache)?_noteCache[_sbTagKey(id)]:null; if(!v) return null; try{ return (typeof v==='string')?JSON.parse(v):v; }catch(e){ return null; } }
-function _sbSaveTag(id,obj){ try{ _noteCache[_sbTagKey(id)]=JSON.stringify(obj); fetch(_RAILWAY_URL+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseName:_sbTagKey(id),note:JSON.stringify(obj)})}).catch(function(){}); }catch(e){} }
+function _sbSaveWho(id,who){ // keeps whatever else is in the tag; puts the old name back if the save fails
+  var k=_sbTagKey(id), was=_noteCache[k], t=_sbGetTag(id)||{}; t.who=who; var note=JSON.stringify(t); _noteCache[k]=note; _cpDraw();
+  fetch(_RAILWAY_URL+'/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseName:k,note:note})}).then(function(r){ if(!r.ok) throw new Error(r.status); })
+    .catch(function(){ if(_noteCache[k]===note){ if(was===undefined) delete _noteCache[k]; else _noteCache[k]=was; } _cpDraw(); alert('That name was not saved. Check your connection and pick it again.'); });
+}
 
-function renderTagQueue(raw){
-  _tagqRaw=raw||_tagqRaw; if(!_tagqRaw) return;
-  var settlement=_tagqRaw.settlement||[], demands=_tagqRaw.demands||[];
-  var dmap={}; demands.forEach(function(d){ var cn=d.case&&d.case._casename; if(cn&&!dmap[cn]) dmap[cn]=d; });
-  var settled=settlement.filter(function(s){ return s.casestatus==='Settled'; });
-  var today=(function(){var d=new Date();return ('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2)+'/'+d.getFullYear();})();
-  var body=document.getElementById('tagq-body'); if(!body) return;
-  function rosterOpts(sel){ var o='<option value="">▾ Select rep</option>'; o+='<optgroup label="Settlement team">'; SETTLE_TEAM.forEach(function(n){o+='<option'+(n===sel?' selected':'')+'>'+_esc(n)+'</option>';}); o+='</optgroup><optgroup label="Case managers">'; SETTLE_CMS.forEach(function(n){o+='<option'+(n===sel?' selected':'')+'>'+_esc(n)+'</option>';}); o+='</optgroup>'; return o; }
-  var untagged=0, html='';
-  settled.forEach(function(s){
-    var tag=_sbGetTag(s.id); if(!tag) untagged++;
-    if(_tagqUntaggedOnly && tag) return;
-    var d=dmap[s._casename]||{};
-    var cm=s.case_manager||d.case_manager||'—';
-    var policy=d.insurance_policy||'—', type=d.demandtype||'—';
-    var offer=(d.offer_amount!=null&&d.offer_amount!=='')?parseFloat(d.offer_amount):null;
-    var amtVal=(tag&&tag.amt!=null)?tag.amt:(offer!=null?offer:'');
-    var blank=(offer===null&&!(tag&&tag.amt!=null));
-    var who=(tag&&tag.who)?tag.who:'', date=(tag&&tag.date)?tag.date:today;
-    html+='<tr class="'+(tag?'':'needs')+'">'+
-      '<td class="case-cell"><div class="case-name">'+_esc(s._casename||'—')+'</div><div class="case-meta">'+(d.doi?'DOL '+_esc(d.doi):'')+'</div></td>'+
-      '<td>'+_esc(cm)+'</td><td class="num">'+_esc(policy)+'</td><td><span class="flag gray">'+_esc(type)+'</span></td>'+
-      '<td class="num"><span class="tagq-amt"><input class="tagq-amtin" data-id="'+s.id+'" data-f="amt" value="'+(amtVal!==''&&amtVal!=null?(Math.round(amtVal*100)/100):'')+'" placeholder="—"><span class="src'+(blank?' blank':'')+'">'+(blank?'blank · confirm':'auto')+'</span></span></td>'+
-      '<td><select class="tagq-sel'+(who?'':' empty')+'" data-id="'+s.id+'" data-f="who">'+rosterOpts(who)+'</select></td>'+
-      '<td><input class="tagq-date" data-id="'+s.id+'" data-f="date" value="'+_esc(date)+'"></td></tr>';
+function renderTagQueue(raw){ _tagqRaw=raw||_tagqRaw; if(!_tagqRaw) return; _cpDraw(); _cpRun(); }
+
+function _sbDrawQueue(){
+  var body=document.getElementById('tagq-body'); if(!body||!_tagqRaw) return;
+  var ae=document.activeElement; if(ae&&ae.matches&&ae.matches('#tagq-body select')&&CP.running) return; // don't redraw under an open list
+  var st=_cpStore(), cases=_cpCases(), june=_sbJuneNames(), rows=[], fix=[], today=_cpIso(new Date()), y0=String(new Date().getFullYear()-1);
+  Object.keys(st).forEach(function(id){ if(!cases[id]) cases[id]={id:id,name:st[id].n||'',cm:'',status:'',dep:0,d:null}; });
+  Object.keys(cases).forEach(function(id){
+    var c=cases[id], r=st[id], who=_sbWho(id,june), t=_sbGetTag(id)||{}, o=(r&&r.o)||[], ok=o.filter(function(x){return x[0]&&x[0]<=today;}), sum=o.reduce(function(s,x){return s+x[1];},0), last=ok.map(function(x){return x[0];}).sort().pop()||'';
+    if(!c.name) c.name=(r&&r.n)||('Case '+id);
+    if(c.status==='Settled'||last>='2026-06-01') rows.push({c:c,who:who,log:!t.who&&!!who,amt:sum,n:ok.length,date:last,read:!!r}); // names were first tracked in June 2026
+    if(!r) return;
+    var typed=parseFloat(t.amt)>0, why='';
+    if(o.some(function(x){return !x[0];})) why='An accepted offer has no offer date, so it isn\'t counted.';
+    else if(ok.length<o.length) why='An accepted offer has a date in the future, so it isn\'t counted.';
+    else if(!o.length&&c.dep>0) why='A settlement check of '+_sbFmt(c.dep)+' is in, but no offer is marked accepted. Not counted.';
+    else if(!o.length&&c.status==='Settled') why='Marked Settled, but no offer is marked accepted. Not counted.';
+    else if(!o.length&&typed) why=_sbFmt(parseFloat(t.amt))+' was typed here before, but no offer is marked accepted. Not counted.';
+    else if(o.length&&c.dep>sum+1&&last>=y0) why='Checks add up to '+_sbFmt(c.dep)+', but accepted offers are '+_sbFmt(sum)+'. An offer may be missing.';
+    if(why) fix.push([c,why]);
   });
-  if(!settled.length) html='<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ink-3)">No cases in Settled status.</td></tr>';
-  body.innerHTML=html;
-  var meta=document.getElementById('tagq-meta'); if(meta) meta.textContent=untagged+' untagged · '+(settled.length-untagged)+' tagged';
-  var navct=document.getElementById('tagq-navct'); if(navct) navct.textContent=untagged;
-  var badge=document.getElementById('tagq-badge'); if(badge){ badge.textContent=untagged+' untagged'; badge.style.display=untagged?'inline-flex':'none'; }
-  var stab=document.getElementById('settled-tab'); if(stab) stab.setAttribute('data-alerts', untagged>0?'1':'0');
-  body.querySelectorAll('[data-f]').forEach(function(el){
-    el.addEventListener('change',function(){
-      var id=el.getAttribute('data-id'), f=el.getAttribute('data-f'), cur=_sbGetTag(id)||{};
-      if(f==='amt') cur.amt=el.value!==''?parseFloat(el.value):null;
-      else if(f==='who') cur.who=el.value;
-      else if(f==='date') cur.date=el.value;
-      if(!cur.date) cur.date=today;
-      _sbSaveTag(id,cur);
-      renderScoreboard(_tagqRaw); renderTagQueue(_tagqRaw);
-    });
-  });
+  var open=rows.filter(function(r){return !r.who;}).length, shown=_tagqUntaggedOnly?rows.filter(function(r){return !r.who;}):rows;
+  shown.sort(function(a,b){ return (a.who?1:0)-(b.who?1:0)||(a.date<b.date?1:a.date>b.date?-1:0)||(a.c.name<b.c.name?-1:1); });
+  function opts(sel){ function g(l,a){ return '<optgroup label="'+l+'">'+a.map(function(n){return '<option'+(n===sel?' selected':'')+'>'+_esc(n)+'</option>';}).join('')+'</optgroup>'; }
+    return '<option value="">▾ Select rep</option>'+(sel&&SETTLE_ROSTER.indexOf(sel)<0?'<option selected>'+_esc(sel)+'</option>':'')+g('Settlement team',SETTLE_TEAM)+g('Litigation',SETTLE_LIT)+g('Case managers',SETTLE_CMS); }
+  function link(c){ return '<a href="https://my.casepeer.com/case/'+encodeURIComponent(c.id)+'/settlement/negotiations/" target="_blank" rel="noopener">'+_esc(c.name)+'</a>'; }
+  function us(s){ var p=s.split('-'); return p[1]+'/'+p[2]+'/'+p[0]; }
+  body.innerHTML=shown.map(function(r){ var c=r.c, d=c.d||{};
+    return '<tr class="'+(r.who?'':'needs')+'"><td class="case-cell"><div class="case-name">'+link(c)+'</div><div class="case-meta">'+(d.doi?'DOL '+_esc(d.doi):'')+'</div></td>'+
+      '<td>'+_esc(c.cm||'—')+'</td><td class="num">'+_esc(d.insurance_policy||'—')+'</td><td><span class="flag gray">'+_esc(d.demandtype||'—')+'</span></td>'+
+      '<td class="num"><span class="tagq-amt">'+(r.amt?_sbFmt(r.amt):'—')+'<span class="src'+(r.amt?'':' blank')+'">'+(r.amt?(r.n>1?r.n+' offers':'accepted offer'):(r.read?'no accepted offer':'not read yet'))+'</span></span></td>'+
+      '<td>'+(r.date?us(r.date):'—')+'</td>'+
+      '<td><select class="tagq-sel'+(r.who?'':' empty')+'" aria-label="Settled by, '+_esc(c.name).replace(/"/g,'&quot;')+'" data-id="'+_esc(c.id)+'">'+opts(r.who)+'</select>'+(r.log?'<div class="cp-sub">from Mark\'s June log</div>':'')+'</td></tr>'; }).join('')||'<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--ink-3)">'+(rows.length?'Every settlement has a name.':'No settlements read yet.')+'</td></tr>';
+  body.querySelectorAll('select').forEach(function(s){ s.addEventListener('change',function(){ s.blur(); _sbSaveWho(s.getAttribute('data-id'),s.value); }); });
+  function put(id,t){ var e=document.getElementById(id); if(e) e.textContent=t; return e; }
+  put('tagq-meta',open+' with no name · '+(rows.length-open)+' done'); put('tagq-navct',open);
+  var badge=put('tagq-badge',open+' with no name'); if(badge) badge.style.display=open?'inline-flex':'none';
+  var stab=document.getElementById('settled-tab'); if(stab) stab.setAttribute('data-alerts',open>0?'1':'0');
+  fix.sort(function(a,b){return a[0].name<b[0].name?-1:1;}); put('cp-fix-n',fix.length);
+  var fb=document.getElementById('cp-fix-body'); if(fb) fb.innerHTML=fix.map(function(f){ return '<tr><td class="case-cell"><div class="case-name">'+link(f[0])+'</div></td><td>'+_esc(f[0].cm||'—')+'</td><td style="white-space:normal">'+_esc(f[1])+'</td></tr>'; }).join('')||'<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--ink-3)">Nothing to fix.</td></tr>';
 }
 
 function _sbBindOnce(){
   if(_sbBound) return; _sbBound=true;
+  var ly=new Date().getFullYear()-1; // 2026 is the first year checked against CasePeer
+  if(ly>=2026){
+    var ps=document.getElementById('sb-period-seg'); if(ps) ps.insertAdjacentHTML('beforeend','<button data-period="lasty">'+ly+'</button>');
+    var ms=document.getElementById('sb-mtx-seg'); if(ms){ ms.insertAdjacentHTML('beforebegin','<select id="sb-mtx-yr" class="tagq-sel" aria-label="Year" style="margin-left:auto;margin-right:10px"><option value="">'+(ly+1)+'</option><option>'+ly+'</option></select>'); document.getElementById('sb-mtx-yr').addEventListener('change',function(){ _sbYear=this.value; renderSbMatrix(); }); }
+  }
   var pseg=document.getElementById('sb-period-seg');
   if(pseg) pseg.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ pseg.querySelectorAll('button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); _sbPeriod=b.getAttribute('data-period'); renderScoreboard(_tagqRaw); }); });
   var mseg=document.getElementById('sb-mtx-seg');
@@ -4827,7 +4945,7 @@ function _sbBindOnce(){
   document.querySelectorAll('.sb-collapse').forEach(function(btn){ btn.addEventListener('click',function(e){ e.stopPropagation(); var el=document.getElementById(btn.getAttribute('data-sect')); if(el) el.classList.toggle('collapsed'); }); });
   document.querySelectorAll('.settle-subnav .settle-jump').forEach(function(a){ a.addEventListener('click',function(){ document.querySelectorAll('.settle-subnav .settle-jump').forEach(function(x){x.classList.remove('cur');}); a.classList.add('cur'); var el=document.getElementById(a.getAttribute('data-go')); if(el) window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-70,behavior:'smooth'}); }); });
   var uo=document.getElementById('tagq-untagged-only');
-  if(uo) uo.addEventListener('change',function(){ _tagqUntaggedOnly=uo.checked; renderTagQueue(_tagqRaw); });
+  if(uo) uo.addEventListener('change',function(){ _tagqUntaggedOnly=uo.checked; _sbDrawQueue(); });
 }
 
 /* =========================================================
