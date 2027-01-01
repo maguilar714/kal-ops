@@ -97,6 +97,21 @@ function hasSharedSecret(req) {
   return b.length > 0 && a.length === b.length && require('crypto').timingSafeEqual(a, b);
 }
 
+// True when the request carries ADMIN_TOKEN. Writes no response. Same use as hasSharedSecret.
+function isAdmin(req) {
+  const header = req.headers['authorization'] || '';
+  const a = Buffer.from(header.startsWith('Bearer ') ? header.slice(7) : '');
+  const b = Buffer.from(ADMIN_TOKEN || '');
+  return b.length > 0 && a.length === b.length && require('crypto').timingSafeEqual(a, b);
+}
+
+// Monthly goals live in case_notes under "goals::v2" ("goal::plan" before v8.2). Everyone reads the goal
+// amounts. Only ADMIN_TOKEN may save or delete them, or see anything else saved with them.
+function isGoalKey(k) { return /^goals?::/i.test(String(k).trim()); }
+function goalsForTeam(note) { // the amounts and nothing else; null when it can't be read
+  try { const p = JSON.parse(note); return p && p.g ? JSON.stringify({ v: p.v, g: p.g }) : null; } catch(e) { return null; }
+}
+
 async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS case_flags (case_name TEXT PRIMARY KEY, flag TEXT NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS case_notes (case_name TEXT PRIMARY KEY, note TEXT NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW())`);
@@ -170,7 +185,9 @@ const server = http.createServer(async (req, res) => {
   // One exception: the nightly Quo job may POST /quo-calls with SHARED_SECRET, which it already
   // holds. The 2026-07-13 lock left that job with no accepted token, so its saves failed until 2026-12-26.
   const quoJobWrite = req.method === 'POST' && url === '/quo-calls' && hasSharedSecret(req);
-  if (DASH_PROTECTED.indexOf(url) !== -1 && !quoJobWrite) {
+  // Moises's bookmark also reads and saves /notes with ADMIN_TOKEN, for the goals.
+  const adminNotes = url === '/notes' && isAdmin(req);
+  if (DASH_PROTECTED.indexOf(url) !== -1 && !quoJobWrite && !adminNotes) {
     if (!requireDashAuth(req, res)) return;
   }
 
@@ -232,7 +249,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url === '/notes') {
     try {
       const result = await pool.query('SELECT case_name, note FROM case_notes');
-      const notes = {}; result.rows.forEach(r => { notes[r.case_name] = r.note; });
+      const notes = {};
+      result.rows.forEach(r => {
+        const note = isGoalKey(r.case_name) && !adminNotes ? goalsForTeam(r.note) : r.note;
+        if (note !== null) notes[r.case_name] = note;
+      });
       res.writeHead(200); res.end(JSON.stringify(notes));
     } catch(e) { res.writeHead(500); res.end(JSON.stringify({ error: 'DB error' })); }
     return;
@@ -241,6 +262,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const { caseName, note } = await readBody(req);
       if (!caseName || !note) { res.writeHead(400); res.end(JSON.stringify({ error: 'caseName and note required' })); return; }
+      if (isGoalKey(caseName) && !adminNotes) { res.writeHead(403); res.end(JSON.stringify({ error: 'Only the admin bookmark can change goals' })); return; }
       await pool.query(`INSERT INTO case_notes (case_name, note, updated_at) VALUES ($1, $2, NOW()) ON CONFLICT (case_name) DO UPDATE SET note=$2, updated_at=NOW()`, [caseName, note]);
       res.writeHead(200); res.end(JSON.stringify({ ok: true }));
     } catch(e) { res.writeHead(500); res.end(JSON.stringify({ error: 'DB error' })); }
@@ -250,6 +272,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const { caseName } = await readBody(req);
       if (!caseName) { res.writeHead(400); res.end(JSON.stringify({ error: 'caseName required' })); return; }
+      if (isGoalKey(caseName) && !adminNotes) { res.writeHead(403); res.end(JSON.stringify({ error: 'Only the admin bookmark can change goals' })); return; }
       await pool.query('DELETE FROM case_notes WHERE case_name=$1', [caseName]);
       res.writeHead(200); res.end(JSON.stringify({ ok: true }));
     } catch(e) { res.writeHead(500); res.end(JSON.stringify({ error: 'DB error' })); }

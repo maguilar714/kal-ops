@@ -2,7 +2,7 @@
 <html lang="en" style="color-scheme:light">
 <head>
 <meta charset="utf-8">
-<title>KAL Operations · Main page · v8.2</title>
+<title>KAL Operations · Main page · v8.3</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,7 +141,10 @@ async function fetchAll(u){const a=await getPage(u,1);if(Array.isArray(a))return
   else if(a.next)for(let p=2,j=a;j.next&&p<200;p++){j=await getPage(u,p);out.push(j.results||[])}
   const all=out.flat(),seen=new Set,ids=all.filter(x=>x.id==null||!seen.has(x.id)&&seen.add(x.id));if(a.count&&ids.length<a.count-3)throw new Error('CasePeer list came back short');return ids}
 const jload=async p=>{const r=await fetch(_RAILWAY_URL+p);if(!r.ok)throw new Error('saved data '+r.status);return await r.json()};
-const send=async(p,b,h)=>{const r=await fetch(_RAILWAY_URL+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('save '+r.status)};
+
+/* Goals are saved with the admin key in Moises's bookmark. With any other key the server sends the amounts only, and refuses changes. */
+const asAdmin=async(p,b)=>{const r=await fetch(new URL(_RAILWAY_URL+p),Object.assign({headers:{'Content-Type':'application/json',Authorization:'Bearer '+window.KAL_ADMIN_TOKEN}},b?{method:'POST',body:JSON.stringify(b)}:{}));if(!r.ok)throw new Error((b?'save ':'saved data ')+r.status);return await r.json()};
+const loadNotes=async()=>{if(window.KAL_ADMIN_TOKEN)try{return await asAdmin('/notes')}catch(e){if(!/401/.test(e.message))throw e}return await jload('/notes')};
 
 const D={},ERR={};let NOW=new Date,LOADED='';
 const num=x=>parseFloat(x)||0,pad=n=>('0'+n).slice(-2),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -220,9 +223,9 @@ function score(i){const g=goalAt(i),h=hitAt(i);if(!g||i>=cur())return null;const
 function setAt(p,k,ym,v){const o=p[k],old=at(o,ym),i=ix(ym);if(old===v)return false;if(i<=cur()){const nx=ymOf(i+1);if(o[nx]===undefined&&old)o[nx]=old;
     else if(o[nx]===undefined&&!old){const later=Object.keys(o).some(x=>x>ym);if(later||i<cur())o[nx]=0}
     p.log.push({k,m:ym,from:old,to:v,at:iso(new Date)})}o[ym]=v;return true}
-async function savePlan(edit){const n=await jload('/notes');D.notes=n;const p=plan();if(edit(p)===false)return false;const t=JSON.stringify(p);await send('/notes',{caseName:'goals::v2',note:t});D.notes=Object.assign({},n,{'goals::v2':t});
+async function savePlan(edit){const n=await asAdmin('/notes');D.notes=n;const p=plan();if(edit(p)===false)return false;const t=JSON.stringify(p);await asAdmin('/notes',{caseName:'goals::v2',note:t});D.notes=Object.assign({},n,{'goals::v2':t});
   const now=goalAt(ix(iso(new Date)));if(now&&D.goal&&now!==num(D.goal.goal)){ // the older saved goal stays in step, so undoing to the old pages still shows this month's goal
-    const r=await fetch(new URL(_RAILWAY_URL+'/goal'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+window.KAL_ADMIN_TOKEN},body:JSON.stringify({goal:now})});if(r.ok)D.goal={goal:now}}return true}
+    try{await asAdmin('/goal',{goal:now});D.goal={goal:now}}catch(e){console.warn('[KAL] goal:',e.message)}}return true}
 /* First setup, one pasted line: "2026-08 300000, 2026-10 400000, hit 2026-08 90%" */
 function parseSetup(t){const p=blank(),bad=[];t.split(/[;,\n]+(?!\d{3}\b)/).map(x=>x.trim()).filter(Boolean).forEach(x=>{const m=/^(hit )?(20\d\d-(?:0[1-9]|1[0-2])) \$?([\d,.]+)(k|%)?$/i.exec(x),v=m?num(m[3].replace(/,/g,''))*(/k/i.test(m[4]||'')?1e3:1):0;
     if(!m||!(m[1]?v>0&&v<=100:v>=1000))bad.push(x);else p[m[1]?'h':'g'][m[2]]=v});return{p,bad:bad.length?bad:Object.keys(p.g).length?[]:['no goals found']}}
@@ -233,7 +236,7 @@ let loading=false;
 async function refresh(){if(loading)return;loading=true;NOW=new Date;Object.keys(ERR).forEach(k=>delete ERR[k]);status();
   const y=NOW.getFullYear(),A='/api/v1/case/',C={settlement:'settlement-overview/',demands:`demands/?datesent__gte=2024-01-01&datesent__lte=${y}-12-31`,fees:`fees-in/?check_date__gte=${FIRST}-01-01&check_date__lte=${y}-12-31`,treating:'treating-overview/',lit:'litigation-overview/',lo:'lien-negotiations-overview/',disb:'disbursement-overview/',lienRows:'lien-negotiations-management/lien-negotiations/',calendar:'calendar/'};
   const on=location.hostname==='my.casepeer.com',job=async(k,f)=>{try{D[k]=await f()}catch(e){console.warn('[KAL] '+k+':',e.message);ERR[k]=e.message||'error'}rebuild()};
-  await Promise.all([job('notes',()=>jload('/notes')),job('goal',()=>jload('/goal')),...Object.keys(C).map(k=>job(k,()=>on?fetchAll(A+C[k]):Promise.reject(new Error('host'))))]);
+  await Promise.all([job('notes',loadNotes),job('goal',()=>jload('/goal')),...Object.keys(C).map(k=>job(k,()=>on?fetchAll(A+C[k]):Promise.reject(new Error('host'))))]);
   loading=false;if(Object.keys(C).some(k=>!ERR[k]))LOADED=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});rebuild()}
 function rebuild(){feeMonths();demandMonths();settledMonths();pipeline();sol();draw()}
 
