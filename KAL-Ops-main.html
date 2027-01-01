@@ -2,7 +2,7 @@
 <html lang="en" style="color-scheme:light">
 <head>
 <meta charset="utf-8">
-<title>KAL Operations · Main page · v8.4</title>
+<title>KAL Operations · Main page · v8.5</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.01em}.mut,small{color:var(--m
 .key{display:flex;gap:18px;color:var(--mut);font-size:14px}.key span{display:flex;align-items:center;gap:6px}.key i{width:13px;height:13px;border-radius:3px;background:var(--mid)}.key .o{background:var(--old)}
 /* month charts */
 .ch{--lb:30px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));height:var(--h,250px);margin-top:14px;position:relative}
-.ch.sc2{--lb:70px}.m{display:grid;grid-template-rows:minmax(0,1fr) 30px;border-radius:8px;height:100%;text-align:center}.m:hover{background:var(--bg)}.m[aria-disabled=true]{cursor:default}.m[aria-disabled=true]:hover{background:none}.m[aria-pressed=true]{background:var(--soft)}
+.ch.sc2{--lb:90px}.m{display:grid;grid-template-rows:minmax(0,1fr) 30px;border-radius:8px;height:100%;text-align:center}.m:hover{background:var(--bg)}.m[aria-disabled=true]{cursor:default}.m[aria-disabled=true]:hover{background:none}.m[aria-pressed=true]{background:var(--soft)}
 .m>span{align-self:center;font-size:14px;color:var(--mut)}.m[aria-pressed=true]>span{color:var(--ink);font-weight:600}
 .bs{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;padding:26px 8% 0;position:relative}
 .b{flex:1;max-width:46px;background:var(--mid);border-radius:4px 4px 0 0;position:relative;min-height:2px}.b.o{background:var(--old)}.m[aria-pressed=true] .b:not(.o){background:var(--acc)}
@@ -70,14 +70,15 @@ details{grid-column:1/-1}summary{cursor:pointer;min-height:44px;display:flex;ali
 @media(max-width:820px){.asof{justify-content:flex-start}.btn,.lnk{min-height:44px}}
 .b em{z-index:2;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 4px #fff}.pr{grid-template-columns:150px minmax(0,1fr) 138px}.pr>*{min-width:0}[hidden]{display:none!important}
 @media(max-width:820px){.pr{grid-template-columns:112px minmax(0,1fr) 122px}}
-.sc2 .m{grid-template-rows:minmax(0,1fr) 30px 40px}.m>.rs{align-self:start;font-size:13px;line-height:1.3;color:var(--ink);font-weight:400!important}.rs b{display:block;font-weight:600}.rs.miss b{color:var(--red)}.rs.nog{color:var(--mut)!important}.rs u{display:none;text-decoration:none;font-weight:700}
+.sc2 .m{grid-template-rows:minmax(0,1fr) 30px 60px}.m>.rs{align-self:start;font-size:13px;line-height:1.3;color:var(--ink);font-weight:400!important}.rs b{display:block;font-weight:600}.rs.miss b{color:var(--red)}.rs.nog{color:var(--mut)!important}.rs u{display:none;text-decoration:none;font-weight:700}
 .res{display:inline-flex;align-items:center;gap:6px;font-weight:600;border:1.5px solid var(--acc);border-radius:6px;padding:1px 9px}.res.miss{border-color:var(--red);color:var(--red)}.res+span{margin-left:8px}
 .gform .full{flex:1 1 100%;width:100%}.gform textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--ln2);border-radius:8px;padding:8px 10px;width:100%;min-height:84px;resize:vertical}.gform select{width:172px}.gform .pc{width:90px}.chg{font-size:14px;color:var(--mut);margin-top:6px}
 @media(max-width:1180px){.rs{font-size:12px!important}}
-@media(max-width:820px){.ch.sc2{--lb:54px}.sc2 .m{grid-template-rows:minmax(0,1fr) 30px 24px}.rs span,.rs b{display:none}.rs u{display:inline}}
+@media(max-width:820px){.ch.sc2{--lb:72px}.sc2 .m{grid-template-rows:minmax(0,1fr) 30px 42px}.rs span,.rs b{display:none}.rs .gk{display:block;font-size:10.5px;letter-spacing:-.03em}.rs u{display:block}}
 .ph{display:none;margin-top:6px;font-size:14px}.gl span{background:none;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 @media(max-width:820px){.ph{display:block}}
 .key .g{width:20px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ink)}
+.gk{display:block}.gk s{text-decoration:none}@media(max-width:820px){.gk s{display:none}}
 </style>
 </head>
 <body>
@@ -260,7 +261,9 @@ const yseg=(id,l)=>seg(id,[['both','Both years'],['new',Y],['old',Y-1]],pick[id]
 const thru=()=>sel()===cur()?`, through ${MO[NOW.getMonth()]} ${NOW.getDate()}`:'';
 /* hit or missed, always in words. A phone shows a check or a cross under the bar, and the words when you tap it. */
 const word=s=>s.hit===null?'':s.hit?'Hit':'Missed',resTip=i=>{if(i>=cur())return'';const s=score(i);return'\n'+(s?`${s.hit===null?'':word(s)+', '}${s.t} of the ${K(goalAt(i))} goal`:'No goal set')};
-const resCell=i=>{if(i>=cur())return'<span class="rs"></span>';const s=score(i);return s?`<span class="rs ${s.hit===false?'miss':''}"><b>${word(s)}</b><span>${s.t}</span><u aria-hidden="true">${s.hit===null?'':s.hit?'✓':'✕'}</u></span>`:'<span class="rs nog"><span>No goal<br>set</span></span>'};
+const gK=i=>`<span class="gk"><s>$</s>${K(goalAt(i)).slice(1)}</span>`;
+// the goal amount sits under its month, never in the plot, so it can't land on a bar or an amount
+const resCell=i=>{if(i>=cur())return`<span class="rs">${goalAt(i)?`<span>Goal</span>${gK(i)}`:''}</span>`;const s=score(i);return s?`<span class="rs ${s.hit===false?'miss':''}"><b>${word(s)}</b><span>${s.t} of</span>${gK(i)}<u aria-hidden="true">${s.hit===null?'':s.hit?'✓':'✕'}</u></span>`:'<span class="rs nog"><span>No goal<br>set</span></span>'};
 // the year whose goals and results the fees chart shows: the one picked on the chart
 const gy=()=>pick.fy==='old'?Y-1:Y,hasGoal=y=>MO.some((_,j)=>goalAt(y*12+j));
 const tally=(y=gy())=>{const r=MO.map((_,j)=>score(y*12+j)).filter(s=>s&&s.hit!==null),h=r.filter(s=>s.hit).length;return r.length?`${h} of ${pl(r.length,'month')} hit in ${y}`:''};
@@ -269,9 +272,15 @@ function goalLines(i,f){const G=goalAt(i),h=hitAt(i),s=score(i);if(!G)return'<p 
  return`<div class="goal"><i style="width:${Math.min(100,p)}%"></i></div><p>${s?`${s.hit===null?'':`<span class="res ${s.hit?'':'miss'}"><span aria-hidden="true">${s.hit?'✓':'✕'}</span>${word(s)}</span> `}<span>${s.t} of the ${K(G)} goal</span>`:`${pct(p)}% of the ${K(G)} goal`}</p>${h?`<p class="mut">A hit is ${h}%, ${usd(G*h/100)}.</p>`:''}${changes(i)}`}
 /* one bar group per month; clicking a month moves the whole page to it */
 function chart(now,old,y,f,o={}){if(!old)y='new';const S=sel(),V=y==='old'?Y-1:Y,go=o.goal&&(V===Y||hasGoal(V)),on=[y!=='old'&&now,y!=='new'&&old].filter(Boolean),goals=go?MO.map((_,j)=>goalAt(V*12+j)):[],max=(Math.max(...on.flat().map(v=>v||0),...goals,0)||1)*1.02,runs=[];
+ // an amount the goal line would cross moves up to sit on the line
+ const px=innerWidth<=820?232:214,two=on.length>1,
+  over=(p,j)=>{const g=goals[j],d=g?(g-p)/max*px:-9;return d>-3&&d<22?Math.max(p,g):p},
+  // where a label sits: on its bar, above the line, and for two bars side by side never next to the other amount
+  spot=(v,j,c)=>{if(!two||c||!old[j])return over(v,j);if(innerWidth<=1180)return over(Math.max(v,old[j]),j);const a=over(old[j],j),b=over(v,j);return Math.abs(a-b)/max*px<17?over(Math.max(a,b)+17*max/px,j):b},
+  lift=(v,j,c)=>{const p=spot(v,j,c);return p>v||p===goals[j]?` style="bottom:calc((var(--plot) - 2px)*${(p-v)/max} + 100% + 2px)"`:''};
  goals.forEach((g,j)=>{const l=runs[runs.length-1];if(l&&l.g===g)l.n++;else runs.push({g,j,n:1})});
- return`<div class="ch ${on.length>1?'both':''} ${go?'sc2':''}" style="--h:${o.h||250}px">${runs.filter(r=>r.g).map(r=>`<div class="gl" style="left:${r.j/12*100}%;width:${r.n/12*100}%;bottom:calc(var(--lb) + (100% - var(--lb) - 26px)*${r.g/max})"><span>${K(r.g)}${r.n>1?' goal':''}</span></div>`).join('')}${MO.map((n,j)=>{const i=Y*12+j,off=y!=='old'&&i>cur(),k=y==='old'&&Y-1>=FIRST?i-12:i,was=o.goal&&hasGoal(Y-1);
- const B=(a,c)=>a[j]===null?'':`<div class="b ${c}" style="height:${a[j]/max*100}%"><em>${c&&on.length>1?String(f(a[j])).replace('$',''):f(a[j])}</em></div>`;
+ return`<div class="ch ${on.length>1?'both':''} ${go?'sc2':''}" style="--h:${o.h||250}px;--plot:calc(var(--h) - var(--lb) - 26px)">${runs.filter(r=>r.g).map(r=>`<div class="gl" style="left:${r.j/12*100}%;width:${r.n/12*100}%;bottom:calc(var(--lb) + (100% - var(--lb) - 26px)*${r.g/max})"></div>`).join('')}${MO.map((n,j)=>{const i=Y*12+j,off=y!=='old'&&i>cur(),k=y==='old'&&Y-1>=FIRST?i-12:i,was=o.goal&&hasGoal(Y-1);
+ const B=(a,c)=>a[j]===null?'':`<div class="b ${c}" style="height:${a[j]/max*100}%"><em${lift(a[j],j,c)}>${on.length>1?String(f(a[j])).replace('$',''):f(a[j])}</em></div>`;
  const t=[y!=='old'?off?`${FULL[j]} ${Y}: not here yet`:`${FULL[j]} ${Y}: ${o.t?o.t(i):f(now[j])}${i===cur()?' so far':''}${o.goal?resTip(i):''}`:'',old&&y!=='new'&&old[j]!==null?`${FULL[j]} ${Y-1}: ${o.t&&!o.plain?o.t(i-12):f(old[j])}${was?resTip(i-12):''}`:''].filter(Boolean).join('\n');
  return`<button class="m" data-m="${k}" aria-pressed="${k===S||on.length>1&&i-12===S}" ${off?'aria-disabled="true"':''} data-tip="${t}" aria-label="${t}"><div class="bs">${old&&y!=='new'?B(old,'o'):''}${y!=='old'?B(now,''):''}</div><span>${n}</span>${go?resCell(V*12+j):''}</button>`}).join('')}</div>`}
 const people=(r,no,money)=>{if(!r||!r.length)return'<p class="pp mut">Nothing yet this month.</p>';const x=Math.max(...r.map(a=>a[2]))||1;return`<div class="pp">${r.map(a=>`<div class="pr ${a[0]===no?'no':''}"><span>${esc(a[0])}</span><i style="width:${a[2]/x*100}%"></i><span><b>${K(a[2])}</b> · ${pl(a[1],'case')}</span></div>`).join('')}</div>`};
@@ -301,7 +310,7 @@ function draw(){if(gform&&$('.gform'))return status(); // don't redraw under som
 ${SOL?`<p class="alert wide">${SOL.soon+SOL.past?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 18 16.5H2z"/><path d="M10 8.500v3.500M10 14.200v.1"/></svg>':''}<span>SOL: ${SOL.soon?`${pl(SOL.soon,'case')} ${SOL.soon===1?'is':'are'} within 30 days.`:'no case is within 30 days.'} ${SOL.past?`${SOL.past}${SOL.soon?' more':''} ${SOL.past===1?'shows':'show'} a date that already passed.`:''}${SOL.part?' Dates set by hand did not load.':''} ${go('sol','Open SOL')}</span></p>`:''}
 ${box('wide fee',`Attorney fees, ${mName(i)}`,hold('fees','notes'),()=>`<section class="box wide fee split"><div><h2>Attorney fees, ${mName(i)}</h2><b class="big">${usd(f)}</b>${isNow?`<p class="mut" style="margin:-10px 0 14px">Through ${FULL[NOW.getMonth()]} ${NOW.getDate()}</p>`:''}${goalLines(i,f)}${goalBox()}
  <div class="yr"><div><small>${Y*12+11<=cur()-1?Y+' total':Y+' so far'}</small><b>${K(sum(F))}</b></div><div><small>${Y-1} total</small><b>${K(sum(FO))}</b></div></div>${tally()?`<p style="margin-top:10px;font-weight:600">${tally()}</p>`:''}<p class="mut" style="margin-top:8px">${versus(FEE,'a',FIRST-1)}</p></div>
- <div><div class="hd"><h2>Fees by month</h2>${key(pick.fy,hasGoal(gy())?gy():0)}${yseg('fy','Years shown for fees')}</div>${chart(F,FO,pick.fy,K,{goal:1,h:310,t:n=>usd(val(FEE,n,'a',FIRST-1)||0)+(n>=FIRST*12?', '+pl(val(FEE,n,'n',FIRST)||0,'case'):'')})}${tally()?'<p class="ph mut">✓ hit, ✕ missed. Tap a month for the percent.</p>':''}</div></section>`)}
+ <div><div class="hd"><h2>Fees by month</h2>${key(pick.fy,hasGoal(gy())?gy():0)}${yseg('fy','Years shown for fees')}</div>${chart(F,FO,pick.fy,K,{goal:1,h:330,t:n=>usd(val(FEE,n,'a',FIRST-1)||0)+(n>=FIRST*12?', '+pl(val(FEE,n,'n',FIRST)||0,'case'):'')})}${tally()?'<p class="ph mut">✓ hit, ✕ missed. Tap a month for the percent.</p>':''}</div></section>`)}
 ${box('wide','Case pipeline',STAGES?'':hold('settlement','treating','lit','demands','lo','disb','notes'),()=>`<section class="box wide"><div class="hd"><h2>Case pipeline</h2><div class="key"><span><i></i>Not flagged</span><span><i style="background:var(--red)"></i>Stuck or late</span><span><i style="background:repeating-linear-gradient(135deg,var(--mid) 0 3px,#fff 3px 5px);border:1.5px solid var(--acc)"></i>Needs fixing in CasePeer</span></div></div><div class="pipe">${pipe()}</div>${other.length?`<p class="mut" style="margin-top:14px">Not placed: ${other.map(([s,n])=>`${n} ${esc(s)}`).join(', ')}.</p>`:''}</section>`)}
 ${!isNow&&Y*12+11>=cur()||Y*12+11<cur()&&m!==null&&i%12!==11?`<p class="wide">Showing ${mName(i)}. <button class="lnk" data-m="">Back to ${FULL[Y*12+11<cur()?11:cur()%12]}</button></p>`:''}
 ${box('wide','Case managers',hold('demands'),()=>`<section class="box wide split"><div><h2>Case managers</h2><b class="big">${pl(dn,'demand')} sent</b><p>${mName(i)}${thru()}</p><p class="mut cmp">${prior(DEM,'n',2024,v=>Math.round(v))}</p>
